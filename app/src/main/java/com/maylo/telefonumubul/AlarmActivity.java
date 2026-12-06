@@ -1,15 +1,10 @@
 package com.maylo.telefonumubul;
 
 import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.content.Context;
-import android.media.AudioAttributes;
-import android.media.AudioManager;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -18,20 +13,16 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class AlarmActivity extends AppCompatActivity {
 
-    private Ringtone ringtone;
-    private Vibrator vibrator;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Turn screen on and show over lockscreen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
-            KeyguardManager keyguardManager = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-            if (keyguardManager != null) {
-                keyguardManager.requestDismissKeyguard(this, null);
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km != null) {
+                km.requestDismissKeyguard(this, null);
             }
         } else {
             getWindow().addFlags(
@@ -44,62 +35,43 @@ public class AlarmActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_alarm);
 
-        startAlarm();
-
         Button btnStop = findViewById(R.id.btnStop);
         btnStop.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                stopAlarm();
+                stopAlarmAndDismiss();
                 finish();
             }
         });
     }
 
-    private void startAlarm() {
-        try {
-            Uri alert = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-            if (alert == null) {
-                alert = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-            }
-            ringtone = RingtoneManager.getRingtone(getApplicationContext(), alert);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                ringtone.setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build());
-            }
-            ringtone.play();
-
-            // Set max alarm volume
-            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (audioManager != null) {
-                int maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0);
-            }
-
-            vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-            if (vibrator != null) {
-                long[] pattern = {0, 800, 400, 800};
-                vibrator.vibrate(pattern, 0);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+    private void stopAlarmAndDismiss() {
+        if (MyFirebaseMessagingService.mediaPlayer != null) {
+            try {
+                if (MyFirebaseMessagingService.mediaPlayer.isPlaying()) {
+                    MyFirebaseMessagingService.mediaPlayer.stop();
+                }
+                MyFirebaseMessagingService.mediaPlayer.release();
+            } catch (Exception ignored) {}
+            MyFirebaseMessagingService.mediaPlayer = null;
         }
-    }
 
-    private void stopAlarm() {
-        if (ringtone != null && ringtone.isPlaying()) {
-            ringtone.stop();
+        if (MyFirebaseMessagingService.vibrator != null) {
+            try {
+                MyFirebaseMessagingService.vibrator.cancel();
+            } catch (Exception ignored) {}
+            MyFirebaseMessagingService.vibrator = null;
         }
-        if (vibrator != null) {
-            vibrator.cancel();
+
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.cancel(1001);
         }
     }
 
     @Override
     protected void onDestroy() {
-        stopAlarm();
+        stopAlarmAndDismiss();
         super.onDestroy();
     }
 }
