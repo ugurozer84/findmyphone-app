@@ -1,0 +1,59 @@
+package com.maylo.telefonumubul;
+
+import org.json.JSONObject;
+
+import java.io.IOException;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+/** Sunucu çağrıları. Hepsi senkron; arka plan iş parçacığından çağırın. */
+final class Api {
+
+    private static final String BASE = "https://telefonumubul.maylo.tech/api";
+    private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
+    private static final OkHttpClient client = new OkHttpClient();
+
+    private Api() {}
+
+    /** @return HTTP durum kodu */
+    static int pair(String code, String name, String fcmToken) throws Exception {
+        JSONObject json = new JSONObject();
+        json.put("code", code);
+        json.put("device_name", name == null || name.isEmpty() ? "Telefonum" : name);
+        json.put("fcm_token", fcmToken);
+        return post("/pair", json).code;
+    }
+
+    /** @return sunucunun bildirdiği fcm_status ("sent", "no_token", "error: ...") */
+    static String trigger(String code) throws Exception {
+        JSONObject json = new JSONObject();
+        json.put("code", code);
+        Result r = post("/trigger", json);
+        if (r.code != 200) return "HTTP " + r.code;
+        return new JSONObject(r.body).optString("fcm_status", "?");
+    }
+
+    private static Result post(String path, JSONObject json) throws IOException {
+        Request request = new Request.Builder()
+                .url(BASE + path)
+                .post(RequestBody.create(json.toString(), JSON))
+                .build();
+        try (Response response = client.newCall(request).execute()) {
+            return new Result(response.code(), response.body() != null ? response.body().string() : "");
+        }
+    }
+
+    private static final class Result {
+        final int code;
+        final String body;
+
+        Result(int code, String body) {
+            this.code = code;
+            this.body = body;
+        }
+    }
+}

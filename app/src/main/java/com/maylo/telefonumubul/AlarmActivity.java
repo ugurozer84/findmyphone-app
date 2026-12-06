@@ -1,17 +1,27 @@
 package com.maylo.telefonumubul;
 
 import android.app.KeyguardManager;
-import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 public class AlarmActivity extends AppCompatActivity {
+
+    static volatile boolean isVisible = false;
+
+    private final BroadcastReceiver stoppedReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            finish();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,58 +30,53 @@ public class AlarmActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
-            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-            if (km != null) {
-                km.requestDismissKeyguard(this, null);
-            }
-        } else {
-            getWindow().addFlags(
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                    WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
-                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            );
         }
+        getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
 
         setContentView(R.layout.activity_alarm);
 
         Button btnStop = findViewById(R.id.btnStop);
-        btnStop.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                stopAlarmAndDismiss();
-                finish();
+        btnStop.setOnClickListener(v -> {
+            AlarmService.stop(this);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                if (km != null) km.requestDismissKeyguard(this, null);
             }
+            finish();
         });
-    }
 
-    private void stopAlarmAndDismiss() {
-        if (MyFirebaseMessagingService.mediaPlayer != null) {
-            try {
-                if (MyFirebaseMessagingService.mediaPlayer.isPlaying()) {
-                    MyFirebaseMessagingService.mediaPlayer.stop();
-                }
-                MyFirebaseMessagingService.mediaPlayer.release();
-            } catch (Exception ignored) {}
-            MyFirebaseMessagingService.mediaPlayer = null;
-        }
-
-        if (MyFirebaseMessagingService.vibrator != null) {
-            try {
-                MyFirebaseMessagingService.vibrator.cancel();
-            } catch (Exception ignored) {}
-            MyFirebaseMessagingService.vibrator = null;
-        }
-
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) {
-            nm.cancel(1001);
+        IntentFilter filter = new IntentFilter(AlarmService.ACTION_STOPPED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(stoppedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(stoppedReceiver, filter);
         }
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        isVisible = true;
+    }
+
+    @Override
+    protected void onStop() {
+        isVisible = false;
+        super.onStop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!AlarmService.isRunning) finish();
+    }
+
+    @Override
     protected void onDestroy() {
-        stopAlarmAndDismiss();
+        unregisterReceiver(stoppedReceiver);
         super.onDestroy();
     }
 }
