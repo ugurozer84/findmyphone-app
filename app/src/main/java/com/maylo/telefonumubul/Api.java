@@ -37,6 +37,16 @@ final class Api {
         return new JSONObject(r.body).optString("fcm_status", "?");
     }
 
+    /** @return butonun sunucuya en son kaç saniye önce bağlandığı; hiç bağlanmadıysa -1 */
+    static int buttonSeenSecsAgo(String code) throws Exception {
+        Request request = new Request.Builder().url(BASE + "/device/" + code).build();
+        try (Response response = client.newCall(request).execute()) {
+            if (response.code() != 200 || response.body() == null) return -1;
+            JSONObject json = new JSONObject(response.body().string());
+            return json.isNull("hw_seen_secs_ago") ? -1 : json.getInt("hw_seen_secs_ago");
+        }
+    }
+
     private static Result post(String path, JSONObject json) throws IOException {
         Request request = new Request.Builder()
                 .url(BASE + path)

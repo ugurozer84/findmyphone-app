@@ -35,11 +35,40 @@
         android:textColor="#94A3B8"
         android:textSize="14sp" />
 
+    <Button
+        android:id="@+id/btnAutoSetup"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_marginTop="28dp"
+        android:backgroundTint="#22C55E"
+        android:text="Buton ekle (otomatik)"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvSetup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="Butonun LED'i mavi yanarken basın. Buton bulunur, Wi-Fi'ye bağlanır ve kendiliğinden eşleşir."
+        android:textColor="#94A3B8"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:text="Buton zaten Wi-Fi'ye bağlıysa kodunu elle girin:"
+        android:textColor="#64748B"
+        android:textSize="12sp" />
+
     <EditText
         android:id="@+id/etCode"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="8dp"
         android:background="#161B2E"
         android:hint="Cihaz Kodu (Örn: TB-A458)"
         android:padding="12dp"

@@ -15,10 +15,13 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.text.InputType;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,7 +34,9 @@ import androidx.core.content.ContextCompat;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
@@ -59,7 +64,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private EditText etCode, etName;
-    private Button btnPair, btnTestLocal, btnTestRemote;
+    private Button btnPair, btnTestLocal, btnTestRemote, btnAutoSetup;
+    private TextView tvSetup;
+    private ButtonSetup buttonSetup;
     private ProgressBar progressBar;
     private TextView tvStatus, tvPermSummary;
     private LinearLayout permContainer;
@@ -97,6 +104,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         AlarmService.ensureChannel(this);
+
+        btnAutoSetup = findViewById(R.id.btnAutoSetup);
+        tvSetup = findViewById(R.id.tvSetup);
+        btnAutoSetup.setOnClickListener(v -> startAutoSetup());
 
         btnPair.setOnClickListener(v -> pairDevice());
         btnTestLocal.setOnClickListener(v -> AlarmService.start(this));
@@ -283,6 +294,118 @@ public class MainActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------- eşleştirme
 
+    // -------------------------------------------------------- otomatik kurulum
+
+    private void startAutoSetup() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "Otomatik kurulum Android 10 ve üstünde çalışır. Kodu elle girin.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (buttonSetup != null) buttonSetup.cancel();
+        btnAutoSetup.setEnabled(false);
+        tvSetup.setTextColor(0xFF94A3B8);
+
+        buttonSetup = new ButtonSetup(this, new ButtonSetup.Listener() {
+            @Override
+            public void onStatus(String message) {
+                tvSetup.setText(message);
+            }
+
+            @Override
+            public void onButtonFound(String code, List<String> networks) {
+                tvSetup.setText("Buton bulundu: " + code);
+                etCode.setText(code);
+                askHomeWifi(networks);
+            }
+
+            @Override
+            public void onButtonOnline(String code) {
+                tvSetup.setText("Buton internete bağlandı, eşleştiriliyor…");
+                btnAutoSetup.setEnabled(true);
+                etCode.setText(code);
+                pairDevice();
+            }
+
+            @Override
+            public void onError(String message) {
+                tvSetup.setText(message);
+                tvSetup.setTextColor(0xFFF87171);
+                btnAutoSetup.setEnabled(true);
+            }
+        });
+        buttonSetup.start();
+    }
+
+    /** Butonun gördüğü ağlardan birini ve şifresini sorar. */
+    private void askHomeWifi(List<String> networks) {
+        final String manual = "Listede yok (elle yaz)";
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * dp);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+
+        List<String> items = new ArrayList<>(networks);
+        items.add(manual);
+        final Spinner spinner = new Spinner(this);
+        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, items));
+        box.addView(spinner);
+
+        final EditText etSsid = new EditText(this);
+        etSsid.setHint("Wi-Fi adı");
+        etSsid.setSingleLine(true);
+        etSsid.setVisibility(networks.isEmpty() ? View.VISIBLE : View.GONE);
+        box.addView(etSsid);
+
+        final EditText etPass = new EditText(this);
+        etPass.setHint("Wi-Fi şifresi");
+        etPass.setSingleLine(true);
+        etPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        box.addView(etPass);
+
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                etSsid.setVisibility(manual.equals(items.get(position)) ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        new AlertDialog.Builder(this)
+                .setTitle("Buton hangi Wi-Fi'ye bağlansın?")
+                .setMessage("Liste, butonun gördüğü ağlardır.")
+                .setView(box)
+                .setCancelable(false)
+                .setPositiveButton("Bağla", (d, w) -> {
+                    String selected = (String) spinner.getSelectedItem();
+                    String ssid = manual.equals(selected) ? etSsid.getText().toString().trim() : selected;
+                    if (ssid.isEmpty()) {
+                        buttonSetup.cancel();
+                        tvSetup.setText("Wi-Fi adı boş bırakıldı. Tekrar deneyin.");
+                        tvSetup.setTextColor(0xFFF87171);
+                        btnAutoSetup.setEnabled(true);
+                        return;
+                    }
+                    buttonSetup.sendWifi(ssid, etPass.getText().toString());
+                })
+                .setNegativeButton("Vazgeç", (d, w) -> {
+                    buttonSetup.cancel();
+                    tvSetup.setText("Kurulum iptal edildi.");
+                    btnAutoSetup.setEnabled(true);
+                })
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (buttonSetup != null) buttonSetup.cancel();
+        super.onDestroy();
+    }
+
     private void pairDevice() {
         final String code = etCode.getText().toString().trim().toUpperCase();
         final String name = etName.getText().toString().trim();
@@ -305,7 +428,8 @@ public class MainActivity extends AppCompatActivity {
                 String error = null;
                 try {
                     int status = Api.pair(code, name, token);
-                    if (status != 200) error = "Eşleştirme hatası: " + status;
+                    if (status == 409) error = "Bu kodla internete bağlanmış bir buton yok. Kodu kontrol edin ya da \"Buton ekle\" ile kurun.";
+                    else if (status != 200) error = "Eşleştirme hatası: " + status;
                 } catch (Exception e) {
                     error = "Sunucuya bağlanılamadı!";
                 }
@@ -314,8 +438,12 @@ public class MainActivity extends AppCompatActivity {
                     setBusy(false);
                     if (err != null) {
                         Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+                        tvStatus.setText(err);
+                        tvStatus.setTextColor(0xFFF87171);
                         return;
                     }
+                    tvSetup.setText("Kurulum tamam. Butona basarak deneyin.");
+                    tvSetup.setTextColor(0xFF34D399);
                     prefs.edit().putString("device_code", code).putString("device_name", name).apply();
                     tvStatus.setText("Başarıyla Eşleşti: " + code);
                     tvStatus.setTextColor(0xFF34D399);
