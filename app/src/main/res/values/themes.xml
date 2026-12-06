@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.TelefonumuBul" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#3B82F6</item>
+        <item name="android:statusBarColor">#090D16</item>
+    </style>
+</resources>

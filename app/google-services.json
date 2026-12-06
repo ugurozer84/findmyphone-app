@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "113854833871",
+    "project_id": "findmyphonebutton-dc745",
+    "storage_bucket": "findmyphonebutton-dc745.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:113854833871:android:00c39ae8cc295eebc483ba",
+        "android_client_info": {
+          "package_name": "com.maylo.telefonumubul"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmFPINT0UwG0qkLFCom3daDAaeVddeT6g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
