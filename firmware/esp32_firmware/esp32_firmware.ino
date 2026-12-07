@@ -476,8 +476,11 @@ void loop() {
       if (WiFi.status() == WL_CONNECTED) {
         String payload = "{\"code\":\"" + DEVICE_CODE + "\",\"secret\":\"" + DEVICE_SECRET + "\"}";
         String response;
-        int code = httpsRequest(RESET_URL, payload.c_str(), response);
-        Log.printf("[SIFIRLAMA] Sunucu (%d): %s\n", code, response.c_str());
+        int code = -1;
+        for (int attempt = 0; attempt < 3 && code != 200 && code != 403; attempt++) {
+          code = httpsRequest(RESET_URL, payload.c_str(), response);
+          Log.printf("[SIFIRLAMA] Sunucu (%d): %s\n", code, response.c_str());
+        }
       }
       preferences.begin("tb-cfg", false);
       preferences.clear();
