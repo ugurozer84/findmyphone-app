@@ -20,7 +20,14 @@ DualLog Log;
 
 const char* API_URL = "https://telefonumubul.maylo.tech/api/trigger";
 const char* HELLO_URL = "https://telefonumubul.maylo.tech/api/hello";
+const char* RESET_URL = "https://telefonumubul.maylo.tech/api/reset";
 String DEVICE_CODE = "";
+// Butonun gizli anahtari: ilk acilista uretilir, sunucu ilk baglantida kaydeder. Sunucu,
+// butondan geldigi soylenen istekleri bununla dogrular. Sifirlamada silinmez.
+String DEVICE_SECRET = "";
+
+#define RESET_HOLD_MS 10000   // bu kadar basili tutulursa buton sifirlanir
+#define RESET_WARN_MS 3000    // bu sureden sonra isik uyari icin yanip soner
 
 Preferences preferences;
 WebServer server(80);
@@ -46,6 +53,20 @@ String getDeviceCode() {
   char code[10];
   snprintf(code, sizeof(code), "TB-%02X%02X", mac[4], mac[5]);
   return String(code);
+}
+
+String loadOrCreateSecret() {
+  Preferences id;
+  id.begin("tb-id", false);
+  String secret = id.getString("secret", "");
+  if (secret.length() != 32) {
+    char buf[33];
+    for (int i = 0; i < 4; i++) snprintf(buf + i * 8, 9, "%08x", (unsigned int)esp_random());
+    secret = String(buf);
+    id.putString("secret", secret);
+  }
+  id.end();
+  return secret;
 }
 
 // Dahili RGB LED: mavi = kurulum modu, yesil = basarili, kirmizi = hata
@@ -234,7 +255,7 @@ void triggerCall() {
   Log.println("[TETIKLENDI] Butona basildi! Sunucuya bildiriliyor: " + DEVICE_CODE);
   led(40, 25, 0);
 
-  String payload = "{\"code\":\"" + DEVICE_CODE + "\"}";
+  String payload = "{\"code\":\"" + DEVICE_CODE + "\",\"secret\":\"" + DEVICE_SECRET + "\"}";
   String response;
   int httpCode = httpsRequest(API_URL, payload.c_str(), response);
 
@@ -252,7 +273,8 @@ void triggerCall() {
 // Acilista sunucuya "baglandim" de. Sunucu yalnizca bunu yapmis butonlarla eslesmeye izin verir.
 void sayHello() {
   // Yerel adres de gider: uygulama, ayni agdayken butona dogrudan ulasip ag ayarini degistirebilir.
-  String payload = "{\"code\":\"" + DEVICE_CODE + "\",\"ip\":\"" + WiFi.localIP().toString() + "\"}";
+  String payload = "{\"code\":\"" + DEVICE_CODE + "\",\"ip\":\"" + WiFi.localIP().toString()
+                   + "\",\"secret\":\"" + DEVICE_SECRET + "\"}";
   String response;
   int httpCode = -1;
   for (int attempt = 0; attempt < 3 && httpCode != 200; attempt++) {
@@ -342,6 +364,8 @@ void setup() {
   delay(1500); // USB seri baglantisinin acilmasi icin
 
   DEVICE_CODE = getDeviceCode();
+  WiFi.mode(WIFI_STA); // radyo acikken rastgele sayi ureteci gercek gurultu kullanir
+  DEVICE_SECRET = loadOrCreateSecret();
   Log.println("\n\n>>> TELEFONUMU BUL ESP32 BASLADI <<<");
   Log.println(">>> CIHAZ KODU: " + DEVICE_CODE);
 
@@ -437,22 +461,42 @@ void loop() {
       buttonPressTime = millis();
     }
 
-    // 5 saniye basili tutulursa Wi-Fi sifirla
-    if (millis() - buttonPressTime > 5000) {
-      Log.println("\n[SIFIRLAMA] 5 saniye basildi. Wi-Fi sifirlaniyor...");
+    unsigned long held = millis() - buttonPressTime;
+    // 3. saniyeden sonra turuncu yanip sonerek "birakmazsan sifirlanacagim" uyarisi ver.
+    if (held > RESET_WARN_MS && held <= RESET_HOLD_MS) {
+      if ((held / 250) % 2) led(40, 20, 0); else led(0, 0, 0);
+    }
+
+    // 10 saniye basili tutulursa fabrika ayarina don: eslesmeyi ve Wi-Fi ayarini sil.
+    if (held > RESET_HOLD_MS) {
+      Log.println("\n[SIFIRLAMA] 10 saniye basildi. Eslesme ve Wi-Fi siliniyor...");
+      led(40, 0, 0);
+      // Once sunucudaki eslesmeyi sil (Wi-Fi hala bagliyken). Ulasilamazsa yine de devam et;
+      // yeni sahibi eslestirdiginde eski eslesmenin uzerine yazilir.
+      if (WiFi.status() == WL_CONNECTED) {
+        String payload = "{\"code\":\"" + DEVICE_CODE + "\",\"secret\":\"" + DEVICE_SECRET + "\"}";
+        String response;
+        int code = httpsRequest(RESET_URL, payload.c_str(), response);
+        Log.printf("[SIFIRLAMA] Sunucu (%d): %s\n", code, response.c_str());
+      }
       preferences.begin("tb-cfg", false);
       preferences.clear();
       preferences.end();
       hasSavedWifi = false;
       wifiWrongPassword = false;
       buttonActive = false;
+      savedSsid = "";
+      savedPass = "";
       startConfigPortal();
-      delay(1000);
+      // Dugme birakilana kadar bekle; yoksa birakma ani yeni bir basis sayilir.
+      while (digitalRead(BUTTON_PIN) == LOW) delay(20);
+      delay(200);
     }
   } else {
     if (buttonActive) {
       unsigned long duration = millis() - buttonPressTime;
       buttonActive = false;
+      if (duration > RESET_WARN_MS) led(0, 0, 0); // uyari isigi yanarken birakildi: vazgecildi
       if (duration > 50 && duration < 3000) {
         triggerCall();
       }

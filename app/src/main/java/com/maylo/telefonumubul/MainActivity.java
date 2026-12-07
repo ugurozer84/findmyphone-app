@@ -946,7 +946,9 @@ public class MainActivity extends AppCompatActivity {
         handler.postDelayed(() -> new Thread(() -> {
             String result;
             try {
-                result = Api.trigger(code);
+                String token = com.google.android.gms.tasks.Tasks.await(
+                        FirebaseMessaging.getInstance().getToken(), 15, java.util.concurrent.TimeUnit.SECONDS);
+                result = Api.trigger(code, token);
             } catch (Exception e) {
                 result = "Sunucuya bağlanılamadı";
             }

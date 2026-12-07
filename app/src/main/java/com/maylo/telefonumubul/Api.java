@@ -29,10 +29,13 @@ final class Api {
     }
 
     /** @return sunucunun bildirdiği fcm_status ("sent", "no_token", "error: ...") */
-    static String trigger(String code) throws Exception {
+    static String trigger(String code, String fcmToken) throws Exception {
         JSONObject json = new JSONObject();
         json.put("code", code);
+        // Sunucu, butonu yalnızca butonun kendisinin ya da eşleşmiş telefonun çaldırmasına izin verir.
+        json.put("fcm_token", fcmToken);
         Result r = post("/trigger", json);
+        if (r.code == 403) return "bu telefon butonla eşleşmiş görünmüyor; yeniden eşleştirin";
         if (r.code != 200) return "HTTP " + r.code;
         return new JSONObject(r.body).optString("fcm_status", "?");
     }
