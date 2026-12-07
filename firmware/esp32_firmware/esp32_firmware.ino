@@ -32,6 +32,10 @@ bool wifiWrongPassword = false;  // son denemede modem sifreyi reddetti mi
 String savedSsid, savedPass;     // kayitli ag bilgileri
 unsigned long lastWifiRetry = 0;
 String networksJson = "[]"; // kurulum modunda butonun gordugu Wi-Fi aglari
+// Ev agindayken uygulamadan gelen "baska aga gec" istegi; loop icinde uygulanir.
+bool pendingWifiChange = false;
+String pendingSsid, pendingPass;
+String wifiChangeResult = "";    // "", "ok", "failed", "wrong_password"
 unsigned long buttonPressTime = 0;
 bool buttonActive = false;
 
@@ -88,7 +92,7 @@ void handleRoot() {
   html += ".badge{background:#1e3a8a;border:1px solid #3b82f6;padding:8px 16px;border-radius:20px;display:inline-block;margin-bottom:16px;color:#93c5fd;font-weight:700;}";
   html += "</style></head><body><div class='card'>";
   html += "<h2>Telefonumu Bul</h2>";
-  if (hasSavedWifi) {
+  if (hasSavedWifi && isConfigMode) {
     // Kayitli ag var ama kurulum modundayiz: son deneme basarisiz oldu.
     bool wrongPass = wifiWrongPassword;
     html += "<p style='background:#7f1d1d;border:1px solid #ef4444;padding:10px;border-radius:10px;font-size:14px;'>";
@@ -113,6 +117,17 @@ void handleSave() {
   String ssid = server.arg("ssid");
   String pass = server.arg("pass");
   ssid.trim(); // klavyenin sona ekledigi bosluk ag adini bozmasin
+
+  if (!isConfigMode) {
+    // Buton zaten bir aga bagli: yeni agi once dene, olmazsa eskisine don (loop icinde).
+    if (ssid.length() == 0) { server.send(400, "text/plain", "ssid bos"); return; }
+    pendingSsid = ssid;
+    pendingPass = pass;
+    pendingWifiChange = true;
+    wifiChangeResult = "";
+    server.send(200, "application/json", "{\"ok\":true}");
+    return;
+  }
 
   preferences.begin("tb-cfg", false);
   preferences.putString("ssid", ssid);
@@ -160,8 +175,28 @@ void scanNetworks() {
 void handleInfo() {
   Log.println("[HTTP] /info istegi: " + server.client().remoteIP().toString());
   if (server.hasArg("rescan")) scanNetworks();
+  String ssid = isConfigMode ? String("") : WiFi.SSID();
   server.send(200, "application/json",
-              "{\"code\":\"" + DEVICE_CODE + "\",\"networks\":" + networksJson + "}");
+              "{\"code\":\"" + DEVICE_CODE + "\",\"mode\":\"" + (isConfigMode ? "setup" : "wifi")
+              + "\",\"ssid\":\"" + jsonEscape(ssid) + "\",\"change\":\"" + wifiChangeResult
+              + "\",\"networks\":" + networksJson + "}");
+}
+
+// Web sunucusu hem kurulum modunda hem ev agindayken calisir; uygulama ag ayarini buradan degistirir.
+void startWebServer() {
+  static bool routesReady = false;
+  if (!routesReady) {
+    routesReady = true;
+    server.on("/", handleRoot);
+    server.on("/info", handleInfo);
+    server.on("/save", HTTP_POST, handleSave);
+    server.onNotFound([]() {
+      Log.println("[HTTP] bilinmeyen istek: " + server.uri());
+      server.send(404, "text/plain", "not found");
+    });
+  }
+  server.stop();
+  server.begin();
 }
 
 void startConfigPortal() {
@@ -177,12 +212,6 @@ void startConfigPortal() {
   Log.println("Kurulum sayfasi: http://192.168.4.1");
   Log.println("==================================");
 
-  server.on("/", handleRoot);
-  server.on("/info", handleInfo);
-  server.onNotFound([]() {
-    Log.println("[HTTP] bilinmeyen istek: " + server.uri());
-    server.send(404, "text/plain", "not found");
-  });
   // Kurulum agina baglanan/ayrilan cihazlari logla (teshis icin)
   WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
     if (event == ARDUINO_EVENT_WIFI_AP_STACONNECTED) Log.println("[AP] Bir cihaz baglandi");
@@ -190,8 +219,7 @@ void startConfigPortal() {
     else if (event == ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED) Log.println("[AP] Cihaza IP verildi");
   });
   Log.println("[AP] IP: " + WiFi.softAPIP().toString());
-  server.on("/save", HTTP_POST, handleSave);
-  server.begin();
+  startWebServer();
   led(0, 0, 40);
 }
 
@@ -223,7 +251,8 @@ void triggerCall() {
 
 // Acilista sunucuya "baglandim" de. Sunucu yalnizca bunu yapmis butonlarla eslesmeye izin verir.
 void sayHello() {
-  String payload = "{\"code\":\"" + DEVICE_CODE + "\"}";
+  // Yerel adres de gider: uygulama, ayni agdayken butona dogrudan ulasip ag ayarini degistirebilir.
+  String payload = "{\"code\":\"" + DEVICE_CODE + "\",\"ip\":\"" + WiFi.localIP().toString() + "\"}";
   String response;
   int httpCode = -1;
   for (int attempt = 0; attempt < 3 && httpCode != 200; attempt++) {
@@ -248,12 +277,61 @@ void retryWifi() {
     return;
   }
   Log.println("[BAGLANDI] IP: " + WiFi.localIP().toString());
-  server.stop();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
   isConfigMode = false;
+  startWebServer();
   blink(0, 40, 0, 2);
   sayHello();
+}
+
+bool waitForWifi(unsigned long ms) {
+  unsigned long start = millis();
+  while (WiFi.status() != WL_CONNECTED && !wifiWrongPassword && millis() - start < ms) delay(250);
+  return WiFi.status() == WL_CONNECTED;
+}
+
+// Uygulamadan gelen ag degisikligi: yeni agi dene; baglanirsa kaydet, baglanamazsa eski aga don.
+// Boylece yanlis yazilan bir sifre butonu agdan dusurmez.
+void applyWifiChange() {
+  pendingWifiChange = false;
+  Log.println("[WIFI] Ag degistiriliyor: " + pendingSsid);
+  led(40, 25, 0);
+  // HTTP yaniti telefona ulassin ve baglanti duzgun kapansin
+  for (unsigned long t = millis(); millis() - t < 800;) { server.handleClient(); delay(10); }
+  WiFi.disconnect();
+  delay(300);
+  wifiWrongPassword = false;
+  WiFi.begin(pendingSsid.c_str(), pendingPass.c_str());
+  if (waitForWifi(20000)) {
+    preferences.begin("tb-cfg", false);
+    preferences.putString("ssid", pendingSsid);
+    preferences.putString("pass", pendingPass);
+    preferences.end();
+    savedSsid = pendingSsid;
+    savedPass = pendingPass;
+    hasSavedWifi = true;
+    wifiChangeResult = "ok";
+    Log.println("[WIFI] Yeni aga baglandi. IP: " + WiFi.localIP().toString());
+    startWebServer();
+    blink(0, 40, 0, 2);
+    sayHello();
+  } else {
+    wifiChangeResult = wifiWrongPassword ? "wrong_password" : "failed";
+    Log.println("[WIFI] Yeni aga baglanilamadi (" + wifiChangeResult + "); eski aga donuluyor: " + savedSsid);
+    WiFi.disconnect();
+    delay(300);
+    wifiWrongPassword = false;
+    WiFi.begin(savedSsid.c_str(), savedPass.c_str());
+    bool back = waitForWifi(20000);
+    wifiWrongPassword = false;
+    Log.println(back ? "[WIFI] Eski aga donuldu. IP: " + WiFi.localIP().toString()
+                     : String("[WIFI] Eski aga da baglanilamadi; otomatik denemeye devam."));
+    startWebServer();
+    blink(40, 0, 0, 4);
+  }
+  pendingPass = "";
+  led(0, 0, 0);
 }
 
 void setup() {
@@ -305,6 +383,7 @@ void setup() {
 
     if (WiFi.status() == WL_CONNECTED) {
       Log.println("\n[BAGLANDI] IP: " + WiFi.localIP().toString());
+      startWebServer();
       blink(0, 40, 0, 2);
       sayHello();
     } else {
@@ -339,6 +418,9 @@ void loop() {
     }
     return;
   }
+
+  server.handleClient();
+  if (pendingWifiChange) applyWifiChange();
 
   // Yarim saatte bir sunucuya "buradayim" de; ev aginin genel IP'si degisirse
   // uygulamanin "yakindaki butonlari ara" ozelligi butonu bulmaya devam eder.

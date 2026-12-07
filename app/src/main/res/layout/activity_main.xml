@@ -113,6 +113,19 @@
                     android:textSize="15sp" />
 
                 <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnWifi"
+                    style="@style/TB.Button.Glass"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="Wi-Fi"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnUnpair"
                     style="@style/TB.Button.Glass"
                     android:layout_width="wrap_content"

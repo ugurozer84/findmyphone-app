@@ -81,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private EditText etCode, etName;
-    private Button btnPair, btnTestLocal, btnTestRemote, btnScan, btnManual, btnUnpair;
+    private Button btnPair, btnTestLocal, btnTestRemote, btnScan, btnManual, btnUnpair, btnWifi;
     private ProgressBar progressBar;
     private TextView tvStatus, tvPermSummary, tvSetup;
     private View statusDot, manualBox;
@@ -124,6 +124,8 @@ public class MainActivity extends AppCompatActivity {
         btnManual = findViewById(R.id.btnManual);
         btnUnpair = findViewById(R.id.btnUnpair);
         btnUnpair.setOnClickListener(v -> confirmUnpair());
+        btnWifi = findViewById(R.id.btnWifi);
+        btnWifi.setOnClickListener(v -> changeButtonWifi());
         btnTestLocal = findViewById(R.id.btnTestLocal);
         btnTestRemote = findViewById(R.id.btnTestRemote);
         progressBar = findViewById(R.id.progressBar);
@@ -220,6 +222,118 @@ public class MainActivity extends AppCompatActivity {
         btnTestRemote.setEnabled(paired);
         btnTestRemote.setAlpha(paired ? 1f : 0.45f);
         btnUnpair.setVisibility(paired ? View.VISIBLE : View.GONE);
+        btnWifi.setVisibility(paired ? View.VISIBLE : View.GONE);
+    }
+
+    // ------------------------------------------------- butonun Wi-Fi'sini değiştir
+
+    /** Eşleşmiş buton ev ağındayken, aynı ağ üzerinden ona ulaşıp başka bir Wi-Fi'ye geçirir. */
+    private void changeButtonWifi() {
+        final String code = prefs.getString("device_code", "");
+        if (code.isEmpty()) return;
+        setWifiBusy(true);
+        setupMessage("Buton ağda aranıyor…", COLOR_SECONDARY);
+        new Thread(() -> {
+            String host = null;
+            try {
+                host = Api.buttonLocalIp(code);
+            } catch (Exception e) {
+                wifiChangeDone("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.", COLOR_BAD);
+                return;
+            }
+            if (host == null) {
+                wifiChangeDone("Butonun ağdaki adresi bilinmiyor. Butonu fişten çekip yeniden takın; "
+                        + "sorun sürerse butonun yazılımı bu özelliği desteklemiyor olabilir.", COLOR_BAD);
+                return;
+            }
+            final org.json.JSONObject info;
+            try {
+                info = ButtonLan.info(host, true);
+                if (!code.equals(info.optString("code"))) throw new Exception("başka bir cihaz yanıt verdi");
+            } catch (Exception e) {
+                wifiChangeDone("Butona ulaşılamadı. Telefon, butonla aynı Wi-Fi ağına bağlı olmalı "
+                        + "ve buton açık olmalı. Ayrıntı: " + e.getMessage(), COLOR_BAD);
+                return;
+            }
+            final List<String> networks = new ArrayList<>();
+            org.json.JSONArray arr = info.optJSONArray("networks");
+            for (int i = 0; arr != null && i < arr.length(); i++) networks.add(arr.optString(i));
+            final String current = info.optString("ssid", "");
+            final String h = host;
+            runOnUiThread(() -> {
+                setupMessage("", COLOR_SECONDARY);
+                askWifi(networks, "Buton hangi Wi-Fi'ye geçsin?",
+                        (current.isEmpty() ? "" : "Şu an bağlı olduğu ağ: " + current + ". ")
+                                + "Buton yeni ağa bağlanamazsa şimdiki ağında kalır.",
+                        "Değiştir",
+                        (ssid, pass) -> sendWifiChange(code, h, ssid, pass),
+                        () -> wifiChangeDone("Wi-Fi değişikliği iptal edildi.", COLOR_SECONDARY));
+            });
+        }).start();
+    }
+
+    private void sendWifiChange(String code, String host, String ssid, String pass) {
+        if (ssid.isEmpty()) {
+            wifiChangeDone("Wi-Fi adı boş bırakıldı.", COLOR_BAD);
+            return;
+        }
+        setupMessage("Buton " + ssid + " ağını deniyor…", COLOR_SECONDARY);
+        new Thread(() -> {
+            final long sentAt = System.currentTimeMillis();
+            try {
+                ButtonLan.save(host, ssid, pass);
+            } catch (Exception e) {
+                wifiChangeDone("İstek butona iletilemedi: " + e.getMessage(), COLOR_BAD);
+                return;
+            }
+            long deadline = sentAt + 80000;
+            while (System.currentTimeMillis() < deadline) {
+                try {
+                    Thread.sleep(3000);
+                } catch (InterruptedException ignored) {}
+                // Buton hâlâ bu ağdan yanıt veriyorsa sonucu kendisi söyler.
+                try {
+                    String change = ButtonLan.info(host, false).optString("change", "");
+                    if ("ok".equals(change)) break;
+                    if ("wrong_password".equals(change)) {
+                        wifiChangeDone("Şifre yanlış. Buton eski ağında kaldı; şifreyi kontrol edip tekrar deneyin.", COLOR_BAD);
+                        return;
+                    }
+                    if ("failed".equals(change)) {
+                        wifiChangeDone(ssid + " ağına bağlanılamadı. Buton eski ağında kaldı.", COLOR_BAD);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+                // Başka bir ağa geçtiyse artık buradan ulaşılamaz; kanıt, sunucuya yeniden bağlanmasıdır.
+                try {
+                    int secsAgo = Api.buttonSeenSecsAgo(code);
+                    long elapsed = (System.currentTimeMillis() - sentAt) / 1000;
+                    if (secsAgo >= 0 && secsAgo < elapsed - 2) break;
+                } catch (Exception ignored) {}
+                if (System.currentTimeMillis() + 3000 >= deadline) {
+                    wifiChangeDone("Sonuç alınamadı. Butona basarak çalışıp çalışmadığını deneyin.", COLOR_BAD);
+                    return;
+                }
+            }
+            wifiChangeDone("Buton artık " + ssid + " ağına bağlı.", COLOR_OK);
+        }).start();
+    }
+
+    private void wifiChangeDone(String message, int color) {
+        runOnUiThread(() -> {
+            setWifiBusy(false);
+            setupMessage(message, color);
+        });
+    }
+
+    private void setWifiBusy(boolean busy) {
+        progressBar.setVisibility(busy ? View.VISIBLE : View.GONE);
+        btnWifi.setEnabled(!busy);
+        btnWifi.setAlpha(busy ? 0.5f : 1f);
+    }
+
+    private interface WifiChoice {
+        void chosen(String ssid, String password);
     }
 
     // ------------------------------------------------------ eşleşmeyi kaldır
@@ -705,6 +819,25 @@ public class MainActivity extends AppCompatActivity {
 
     /** Butonun gördüğü ağlardan birini ve şifresini sorar. */
     private void askHomeWifi(List<String> networks) {
+        askWifi(networks, "Buton hangi Wi-Fi'ye bağlansın?", "Liste, butonun gördüğü ağlardır.", "Bağla",
+                (ssid, pass) -> {
+                    if (ssid.isEmpty()) {
+                        buttonSetup.cancel();
+                        setBusy(false);
+                        setupMessage("Wi-Fi adı boş bırakıldı. Tekrar deneyin.", COLOR_BAD);
+                        return;
+                    }
+                    buttonSetup.sendWifi(ssid, pass);
+                },
+                () -> {
+                    buttonSetup.cancel();
+                    setBusy(false);
+                    setupMessage("Kurulum iptal edildi.", COLOR_SECONDARY);
+                });
+    }
+
+    private void askWifi(List<String> networks, String title, String message, String okLabel,
+                         WifiChoice onChosen, Runnable onCancel) {
         final String manual = "Listede yok (elle yaz)";
         int pad = dp(22);
 
@@ -741,26 +874,16 @@ public class MainActivity extends AppCompatActivity {
         });
 
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Buton hangi Wi-Fi'ye bağlansın?")
-                .setMessage("Liste, butonun gördüğü ağlardır.")
+                .setTitle(title)
+                .setMessage(message)
                 .setView(box)
                 .setCancelable(false)
-                .setPositiveButton("Bağla", (d, w) -> {
+                .setPositiveButton(okLabel, (d, w) -> {
                     String selected = (String) spinner.getSelectedItem();
                     String ssid = manual.equals(selected) ? etSsid.getText().toString().trim() : selected;
-                    if (ssid.isEmpty()) {
-                        buttonSetup.cancel();
-                        setBusy(false);
-                        setupMessage("Wi-Fi adı boş bırakıldı. Tekrar deneyin.", COLOR_BAD);
-                        return;
-                    }
-                    buttonSetup.sendWifi(ssid, etPass.getText().toString());
+                    onChosen.chosen(ssid, etPass.getText().toString());
                 })
-                .setNegativeButton("Vazgeç", (d, w) -> {
-                    buttonSetup.cancel();
-                    setBusy(false);
-                    setupMessage("Kurulum iptal edildi.", COLOR_SECONDARY);
-                })
+                .setNegativeButton("Vazgeç", (d, w) -> onCancel.run())
                 .show();
     }
 

@@ -72,6 +72,16 @@ final class Api {
         }
     }
 
+    /** @return butonun ev ağındaki yerel adresi; buton bildirmediyse null */
+    static String buttonLocalIp(String code) throws Exception {
+        Request request = new Request.Builder().url(BASE + "/device/" + code).build();
+        try (Response response = client.newCall(request).execute()) {
+            if (response.code() != 200 || response.body() == null) return null;
+            JSONObject json = new JSONObject(response.body().string());
+            return json.isNull("hw_local_ip") ? null : json.optString("hw_local_ip", null);
+        }
+    }
+
     private static Result post(String path, JSONObject json) throws IOException {
         Request request = new Request.Builder()
                 .url(BASE + path)
