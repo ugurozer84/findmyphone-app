@@ -5,6 +5,15 @@
 #include <esp_mac.h>
 #include <Preferences.h>
 
+// Loglari hem dahili USB'ye (Serial) hem de UART girisine (Serial0) yaz;
+// boylece kart hangi USB girisinden bagli olursa olsun log okunabilir.
+class DualLog : public Print {
+public:
+  size_t write(uint8_t c) override { Serial0.write(c); return Serial.write(c); }
+  size_t write(const uint8_t* buf, size_t n) override { Serial0.write(buf, n); return Serial.write(buf, n); }
+};
+DualLog Log;
+
 // PIN TANIMLARI
 #define BUTTON_PIN 0      // ESP32-S3 uzerindeki dahili BOOT butonu (veya harici baglanan buton)
 #define STATUS_LED 48     // ESP32-S3 dahili RGB / LED
@@ -128,7 +137,7 @@ void scanNetworks() {
   json += "]";
   networksJson = json;
   WiFi.scanDelete();
-  Serial.println("[TARAMA] Aglar: " + networksJson);
+  Log.println("[TARAMA] Aglar: " + networksJson);
 }
 
 // Mobil uygulama icin: cihaz kodu ve gorulen aglar
@@ -146,10 +155,10 @@ void startConfigPortal() {
   WiFi.softAP(apName.c_str());
   scanNetworks();
 
-  Serial.println("\n==================================");
-  Serial.println("[KURULUM MODU] Hotspot acildi: " + apName);
-  Serial.println("Kurulum sayfasi: http://192.168.4.1");
-  Serial.println("==================================");
+  Log.println("\n==================================");
+  Log.println("[KURULUM MODU] Hotspot acildi: " + apName);
+  Log.println("Kurulum sayfasi: http://192.168.4.1");
+  Log.println("==================================");
 
   server.on("/", handleRoot);
   server.on("/info", handleInfo);
@@ -160,13 +169,13 @@ void startConfigPortal() {
 
 void triggerCall() {
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[HATA] Wi-Fi bagli degil! Yeniden baglaniliyor...");
+    Log.println("[HATA] Wi-Fi bagli degil! Yeniden baglaniliyor...");
     WiFi.reconnect();
     blink(40, 0, 0, 3);
     return;
   }
 
-  Serial.println("[TETIKLENDI] Butona basildi! Sunucuya bildiriliyor: " + DEVICE_CODE);
+  Log.println("[TETIKLENDI] Butona basildi! Sunucuya bildiriliyor: " + DEVICE_CODE);
   led(40, 25, 0);
 
   String payload = "{\"code\":\"" + DEVICE_CODE + "\"}";
@@ -174,9 +183,9 @@ void triggerCall() {
   int httpCode = httpsRequest(API_URL, payload.c_str(), response);
 
   if (httpCode > 0) {
-    Serial.printf("[SUNUCU (%d)]: %s\n", httpCode, response.c_str());
+    Log.printf("[SUNUCU (%d)]: %s\n", httpCode, response.c_str());
   } else {
-    Serial.printf("[HATA] HTTP Istek basarisiz (%d): %s\n", httpCode, response.c_str());
+    Log.printf("[HATA] HTTP Istek basarisiz (%d): %s\n", httpCode, response.c_str());
   }
 
   // Yesil: telefona iletildi. Kirmizi: sunucuya ulasilamadi ya da telefon eslesmemis.
@@ -191,20 +200,21 @@ void sayHello() {
   int httpCode = -1;
   for (int attempt = 0; attempt < 3 && httpCode != 200; attempt++) {
     httpCode = httpsRequest(HELLO_URL, payload.c_str(), response);
-    Serial.printf("[HELLO (%d)]: %s\n", httpCode, response.c_str());
+    Log.printf("[HELLO (%d)]: %s\n", httpCode, response.c_str());
     if (httpCode != 200) delay(2000);
   }
 }
 
 void setup() {
   Serial.begin(115200);
+  Serial0.begin(115200);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   led(0, 0, 0);
   delay(1500); // USB seri baglantisinin acilmasi icin
 
   DEVICE_CODE = getDeviceCode();
-  Serial.println("\n\n>>> TELEFONUMU BUL ESP32 BASLADI <<<");
-  Serial.println(">>> CIHAZ KODU: " + DEVICE_CODE);
+  Log.println("\n\n>>> TELEFONUMU BUL ESP32 BASLADI <<<");
+  Log.println(">>> CIHAZ KODU: " + DEVICE_CODE);
 
   preferences.begin("tb-cfg", true);
   String savedSSID = preferences.getString("ssid", "");
@@ -214,10 +224,10 @@ void setup() {
   hasSavedWifi = savedSSID != "";
 
   if (savedSSID == "") {
-    Serial.println("[BILGI] Kayitli Wi-Fi yok. Kurulum moduna geciliyor.");
+    Log.println("[BILGI] Kayitli Wi-Fi yok. Kurulum moduna geciliyor.");
     startConfigPortal();
   } else {
-    Serial.println("Wi-Fi baglaniliyor: " + savedSSID);
+    Log.println("Wi-Fi baglaniliyor: " + savedSSID);
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(savedSSID.c_str(), savedPass.c_str());
@@ -225,16 +235,16 @@ void setup() {
     int timeout = 40; // 20 saniye bekle
     while (WiFi.status() != WL_CONNECTED && timeout > 0) {
       delay(500);
-      Serial.print(".");
+      Log.print(".");
       timeout--;
     }
 
     if (WiFi.status() == WL_CONNECTED) {
-      Serial.println("\n[BAGLANDI] IP: " + WiFi.localIP().toString());
+      Log.println("\n[BAGLANDI] IP: " + WiFi.localIP().toString());
       blink(0, 40, 0, 2);
       sayHello();
     } else {
-      Serial.println("\n[BAGLANAMADI] Sinyal yok veya sifre yanlis. Kurulum moduna geciliyor...");
+      Log.println("\n[BAGLANAMADI] Sinyal yok veya sifre yanlis. Kurulum moduna geciliyor...");
       startConfigPortal();
     }
   }
@@ -244,8 +254,8 @@ void loop() {
   static unsigned long lastStatus = 0;
   if (millis() - lastStatus > 5000) {
     lastStatus = millis();
-    if (isConfigMode) Serial.println("[DURUM] Kurulum modu. Kod: " + DEVICE_CODE + " | Hotspot: TelefonumuBul-" + DEVICE_CODE);
-    else Serial.printf("[DURUM] Kod: %s | Wi-Fi: %s | RSSI: %d\n", DEVICE_CODE.c_str(),
+    if (isConfigMode) Log.println("[DURUM] Kurulum modu. Kod: " + DEVICE_CODE + " | Hotspot: TelefonumuBul-" + DEVICE_CODE);
+    else Log.printf("[DURUM] Kod: %s | Wi-Fi: %s | RSSI: %d\n", DEVICE_CODE.c_str(),
                        WiFi.status() == WL_CONNECTED ? "bagli" : "KOPUK", WiFi.RSSI());
   }
 
@@ -265,7 +275,7 @@ void loop() {
 
     // 5 saniye basili tutulursa Wi-Fi sifirla
     if (millis() - buttonPressTime > 5000) {
-      Serial.println("\n[SIFIRLAMA] 5 saniye basildi. Wi-Fi sifirlaniyor...");
+      Log.println("\n[SIFIRLAMA] 5 saniye basildi. Wi-Fi sifirlaniyor...");
       preferences.begin("tb-cfg", false);
       preferences.clear();
       preferences.end();
