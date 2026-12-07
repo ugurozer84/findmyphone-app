@@ -37,6 +37,14 @@ final class Api {
         return new JSONObject(r.body).optString("fcm_status", "?");
     }
 
+    /** Sunucudaki eşleşmeyi siler; yalnızca eşleşmiş telefonun kimliğiyle çalışır. @return HTTP durum kodu */
+    static int unpair(String code, String fcmToken) throws Exception {
+        JSONObject json = new JSONObject();
+        json.put("code", code);
+        json.put("fcm_token", fcmToken);
+        return post("/unpair", json).code;
+    }
+
     /** @return butonun sunucuya en son kaç saniye önce bağlandığı; hiç bağlanmadıysa -1 */
     static int buttonSeenSecsAgo(String code) throws Exception {
         Request request = new Request.Builder().url(BASE + "/device/" + code).build();

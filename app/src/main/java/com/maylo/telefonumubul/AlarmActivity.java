@@ -7,6 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
 import android.os.Bundle;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 
@@ -38,6 +42,9 @@ public class AlarmActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_alarm);
 
+        pulse(findViewById(R.id.ring1), 0);
+        pulse(findViewById(R.id.ring2), 900);
+
         Button btnStop = findViewById(R.id.btnStop);
         btnStop.setOnClickListener(v -> {
             AlarmService.stop(this);
@@ -54,6 +61,18 @@ public class AlarmActivity extends AppCompatActivity {
         } else {
             registerReceiver(stoppedReceiver, filter);
         }
+    }
+
+    /** Zilin etrafında dışa doğru yayılan halka. */
+    private void pulse(View ring, long delayMs) {
+        ObjectAnimator a = ObjectAnimator.ofPropertyValuesHolder(ring,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.7f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.7f),
+                PropertyValuesHolder.ofFloat(View.ALPHA, 0.7f, 0f));
+        a.setDuration(1800);
+        a.setStartDelay(delayMs);
+        a.setRepeatCount(ValueAnimator.INFINITE);
+        a.start();
     }
 
     @Override

@@ -27,6 +27,10 @@ WebServer server(80);
 
 bool isConfigMode = false;
 bool hasSavedWifi = false;
+int lastWifiFailReason = 0;      // son basarisiz baglantinin sebep kodu
+bool wifiWrongPassword = false;  // son denemede modem sifreyi reddetti mi
+String savedSsid, savedPass;     // kayitli ag bilgileri
+unsigned long lastWifiRetry = 0;
 String networksJson = "[]"; // kurulum modunda butonun gordugu Wi-Fi aglari
 unsigned long buttonPressTime = 0;
 bool buttonActive = false;
@@ -83,27 +87,39 @@ void handleRoot() {
   html += "button{width:100%;padding:14px;background:#3b82f6;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;font-size:16px;margin-top:10px;}";
   html += ".badge{background:#1e3a8a;border:1px solid #3b82f6;padding:8px 16px;border-radius:20px;display:inline-block;margin-bottom:16px;color:#93c5fd;font-weight:700;}";
   html += "</style></head><body><div class='card'>";
-  html += "<h2>🔔 Telefonumu Bul</h2>";
+  html += "<h2>Telefonumu Bul</h2>";
+  if (hasSavedWifi) {
+    // Kayitli ag var ama kurulum modundayiz: son deneme basarisiz oldu.
+    bool wrongPass = wifiWrongPassword;
+    html += "<p style='background:#7f1d1d;border:1px solid #ef4444;padding:10px;border-radius:10px;font-size:14px;'>";
+    html += wrongPass ? "Son deneme başarısız: Wi-Fi şifresi yanlış görünüyor. Şifreyi kontrol edip yeniden girin."
+                      : "Son deneme başarısız: ağa bağlanılamadı. Ağ adını ve şifreyi kontrol edin.";
+    html += "</p>";
+  }
   html += "<div class='badge'>Cihaz Kodu: " + DEVICE_CODE + "</div>";
   html += "<p style='font-size:13px;color:#94a3b8;margin-bottom:15px;'>Bu kodu mobil uygulamaya girerek eşleştirin.</p>";
   html += "<form action='/save' method='POST'>";
   html += "<input type='text' name='ssid' placeholder='Wi-Fi Adı (SSID)' required>";
-  html += "<input type='password' name='pass' placeholder='Wi-Fi Şifresi'>";
+  html += "<input type='password' id='pw' name='pass' placeholder='Wi-Fi Şifresi' autocapitalize='off' autocorrect='off' spellcheck='false'>";
+  html += "<label style='display:block;text-align:left;font-size:14px;color:#94a3b8;margin:6px 0;'>";
+  html += "<input type='checkbox' style='width:auto;margin-right:8px;' onclick=\"document.getElementById('pw').type=this.checked?'text':'password'\">Şifreyi göster</label>";
   html += "<button type='submit'>Kaydet ve Bağlan</button>";
   html += "</form></div></body></html>";
   server.send(200, "text/html", html);
 }
 
 void handleSave() {
+  Log.println("[HTTP] /save istegi: " + server.client().remoteIP().toString());
   String ssid = server.arg("ssid");
   String pass = server.arg("pass");
+  ssid.trim(); // klavyenin sona ekledigi bosluk ag adini bozmasin
 
   preferences.begin("tb-cfg", false);
   preferences.putString("ssid", ssid);
   preferences.putString("pass", pass);
   preferences.end();
 
-  server.send(200, "text/html", "<body style='background:#0f172a;color:#fff;font-family:sans-serif;text-align:center;padding:40px;'><h2>Kaydedildi! 🚀</h2><p>Cihaz yeniden baslatiliyor...</p></body>");
+  server.send(200, "text/html", "<body style='background:#0f172a;color:#fff;font-family:sans-serif;text-align:center;padding:40px;'><h2>Kaydedildi</h2><p>Cihaz yeniden baslatiliyor...</p></body>");
   delay(1500);
   ESP.restart();
 }
@@ -142,6 +158,7 @@ void scanNetworks() {
 
 // Mobil uygulama icin: cihaz kodu ve gorulen aglar
 void handleInfo() {
+  Log.println("[HTTP] /info istegi: " + server.client().remoteIP().toString());
   if (server.hasArg("rescan")) scanNetworks();
   server.send(200, "application/json",
               "{\"code\":\"" + DEVICE_CODE + "\",\"networks\":" + networksJson + "}");
@@ -162,6 +179,17 @@ void startConfigPortal() {
 
   server.on("/", handleRoot);
   server.on("/info", handleInfo);
+  server.onNotFound([]() {
+    Log.println("[HTTP] bilinmeyen istek: " + server.uri());
+    server.send(404, "text/plain", "not found");
+  });
+  // Kurulum agina baglanan/ayrilan cihazlari logla (teshis icin)
+  WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+    if (event == ARDUINO_EVENT_WIFI_AP_STACONNECTED) Log.println("[AP] Bir cihaz baglandi");
+    else if (event == ARDUINO_EVENT_WIFI_AP_STADISCONNECTED) Log.println("[AP] Bir cihaz ayrildi");
+    else if (event == ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED) Log.println("[AP] Cihaza IP verildi");
+  });
+  Log.println("[AP] IP: " + WiFi.softAPIP().toString());
   server.on("/save", HTTP_POST, handleSave);
   server.begin();
   led(0, 0, 40);
@@ -205,6 +233,29 @@ void sayHello() {
   }
 }
 
+// Kurulum modundayken kayitli aga yeniden baglanmayi dener; hotspot acik kalir.
+void retryWifi() {
+  Log.println("[WIFI] Kayitli aga yeniden baglanma deneniyor...");
+  WiFi.begin(savedSsid.c_str(), savedPass.c_str());
+  unsigned long start = millis();
+  while (WiFi.status() != WL_CONNECTED && !wifiWrongPassword && millis() - start < 12000) {
+    delay(250);
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    WiFi.disconnect();
+    Log.println(wifiWrongPassword ? "[WIFI] Sifre yanlis; yeni bilgi bekleniyor."
+                                  : "[WIFI] Baglanilamadi; bir dakika sonra tekrar denenecek.");
+    return;
+  }
+  Log.println("[BAGLANDI] IP: " + WiFi.localIP().toString());
+  server.stop();
+  WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_STA);
+  isConfigMode = false;
+  blink(0, 40, 0, 2);
+  sayHello();
+}
+
 void setup() {
   Serial.begin(115200);
   Serial0.begin(115200);
@@ -218,10 +269,12 @@ void setup() {
 
   preferences.begin("tb-cfg", true);
   String savedSSID = preferences.getString("ssid", "");
-  String savedPass = preferences.getString("pass", "");
+  String savedPass_ = preferences.getString("pass", "");
   preferences.end();
 
   hasSavedWifi = savedSSID != "";
+  savedSsid = savedSSID;
+  savedPass = savedPass_;
 
   if (savedSSID == "") {
     Log.println("[BILGI] Kayitli Wi-Fi yok. Kurulum moduna geciliyor.");
@@ -229,8 +282,19 @@ void setup() {
   } else {
     Log.println("Wi-Fi baglaniliyor: " + savedSSID);
     WiFi.mode(WIFI_STA);
+    // Baglanamama sebebini logla: 201 = ag bulunamadi, 15/202/2 = sifre yanlis
+    WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+      if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+        int reason = info.wifi_sta_disconnected.reason;
+        Log.printf("\n[WIFI] Baglanti kesildi, sebep kodu: %d\n", reason);
+        if (reason == 8) return; // 8 = baglantiyi kendimiz kestik, hata degil
+        lastWifiFailReason = reason;
+        // 15 / 204 = sifre el sikismasi basarisiz, 202 = kimlik dogrulama reddedildi
+        if (reason == 15 || reason == 202 || reason == 204) wifiWrongPassword = true;
+      }
+    });
     WiFi.setAutoReconnect(true);
-    WiFi.begin(savedSSID.c_str(), savedPass.c_str());
+    WiFi.begin(savedSSID.c_str(), savedPass_.c_str());
 
     int timeout = 40; // 20 saniye bekle
     while (WiFi.status() != WL_CONNECTED && timeout > 0) {
@@ -244,7 +308,10 @@ void setup() {
       blink(0, 40, 0, 2);
       sayHello();
     } else {
-      Log.println("\n[BAGLANAMADI] Sinyal yok veya sifre yanlis. Kurulum moduna geciliyor...");
+      Log.printf("\n[BAGLANAMADI] Sebep kodu %d, sifre yanlis: %s. Kurulum moduna geciliyor...\n",
+                 lastWifiFailReason, wifiWrongPassword ? "evet" : "hayir");
+      lastWifiRetry = millis();
+      blink(40, 0, 0, 6);
       startConfigPortal();
     }
   }
@@ -262,7 +329,14 @@ void loop() {
   if (isConfigMode) {
     server.handleClient();
     // Kayitli ag varken kurulum moduna dusulduyse (modem gec acildi vb.) 3 dakikada bir yeniden dene.
-    if (hasSavedWifi && millis() > 180000) ESP.restart();
+    // Kayitli ag varken kurulum modundaysak (modem kapaliydi, sinyal yoktu) dakikada bir
+    // yeniden baslamadan tekrar dene. Sifre yanlissa denemenin anlami yok: yeni bilgi bekle.
+    // Biri kurulum agina bagliyken (bilgi giriyor olabilir) de deneme.
+    if (hasSavedWifi && !wifiWrongPassword && WiFi.softAPgetStationNum() == 0
+        && millis() - lastWifiRetry > 60000) {
+      lastWifiRetry = millis();
+      retryWifi();
+    }
     return;
   }
 
@@ -280,6 +354,7 @@ void loop() {
       preferences.clear();
       preferences.end();
       hasSavedWifi = false;
+      wifiWrongPassword = false;
       buttonActive = false;
       startConfigPortal();
       delay(1000);

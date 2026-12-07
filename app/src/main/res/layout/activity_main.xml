@@ -1,169 +1,272 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#090D16"
-    android:fillViewport="true">
+    android:background="@color/bg"
+    android:clipChildren="false">
 
-<LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="28dp">
+    <!-- Camın arkasındaki renkli ışıklar -->
+    <View
+        android:layout_width="380dp"
+        android:layout_height="380dp"
+        android:layout_marginStart="-140dp"
+        android:layout_marginTop="-120dp"
+        android:background="@drawable/blob_violet" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="🔔"
-        android:textSize="50sp" />
+    <View
+        android:layout_width="340dp"
+        android:layout_height="340dp"
+        android:layout_gravity="end"
+        android:layout_marginTop="220dp"
+        android:layout_marginEnd="-150dp"
+        android:background="@drawable/blob_cyan" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="Telefonumu Bul"
-        android:textColor="#FFFFFF"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+    <View
+        android:layout_width="360dp"
+        android:layout_height="360dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="-120dp"
+        android:layout_marginBottom="-140dp"
+        android:background="@drawable/blob_pink" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="ESP32 Buton Eşleştirme"
-        android:textColor="#94A3B8"
-        android:textSize="14sp" />
-
-    <Button
-        android:id="@+id/btnAutoSetup"
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginTop="28dp"
-        android:backgroundTint="#22C55E"
-        android:text="Buton ekle (otomatik)"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:fitsSystemWindows="true"
+        android:overScrollMode="never">
 
-    <TextView
-        android:id="@+id/tvSetup"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="Butonun LED'i mavi yanarken basın. Buton bulunur, Wi-Fi'ye bağlanır ve kendiliğinden eşleşir."
-        android:textColor="#94A3B8"
-        android:textSize="13sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="28dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="32dp">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:text="Buton zaten Wi-Fi'ye bağlıysa kodunu elle girin:"
-        android:textColor="#64748B"
-        android:textSize="12sp" />
+            <!-- Başlık -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <EditText
-        android:id="@+id/etCode"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="8dp"
-        android:background="#161B2E"
-        android:hint="Cihaz Kodu (Örn: TB-A458)"
-        android:padding="12dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#64748B"
-        android:textAllCaps="true"
-        android:textStyle="bold" />
+                <FrameLayout
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/glass_circle">
 
-    <EditText
-        android:id="@+id/etName"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="12dp"
-        android:background="#161B2E"
-        android:hint="Cihaz Adı (Örn: Salon Butonu)"
-        android:padding="12dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#64748B" />
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_bell" />
+                </FrameLayout>
 
-    <Button
-        android:id="@+id/btnPair"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="20dp"
-        android:backgroundTint="#3B82F6"
-        android:text="Eşleştir ve Kaydet"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-    <ProgressBar
-        android:id="@+id/progressBar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:visibility="gone" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Telefonumu Bul"
+                        android:textColor="@color/text_primary"
+                        android:textSize="26sp" />
 
-    <TextView
-        android:id="@+id/tvStatus"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="Henüz eşleştirilmedi"
-        android:textColor="#94A3B8"
-        android:textSize="14sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Butona bas, telefonun çalsın"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:text="İzinler"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+            <!-- Durum -->
+            <LinearLayout
+                style="@style/TB.Card"
+                android:layout_marginTop="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/tvPermSummary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="#94A3B8"
-        android:textSize="13sp" />
+                <View
+                    android:id="@+id/statusDot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="@drawable/dot" />
 
-    <LinearLayout
-        android:id="@+id/permContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="vertical" />
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="Henüz buton eşleştirilmedi"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Xiaomi, Huawei, Oppo gibi telefonlarda ayrıca Ayarlar'dan uygulamaya “otomatik başlatma” izni verin."
-        android:textColor="#64748B"
-        android:textSize="12sp" />
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnUnpair"
+                    style="@style/TB.Button.Glass"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="Kaldır"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
 
-    <Button
-        android:id="@+id/btnTestLocal"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="24dp"
-        android:backgroundTint="#334155"
-        android:text="Alarmı şimdi test et"
-        android:textColor="#FFFFFF" />
+            <!-- Buton ekle -->
+            <LinearLayout style="@style/TB.Card">
 
-    <Button
-        android:id="@+id/btnTestRemote"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="#334155"
-        android:text="10 sn sonra sunucudan çaldır"
-        android:textColor="#FFFFFF" />
+                <TextView
+                    style="@style/TB.CardTitle"
+                    android:text="Buton ekle" />
 
-</LinearLayout>
-</ScrollView>
+                <TextView
+                    android:id="@+id/tvSetup"
+                    style="@style/TB.Body"
+                    android:textIsSelectable="true"
+                    android:layout_marginTop="6dp"
+                    android:text="Butonun ışığı mavi yanarken yakındaki butonları arayın. Bulunan buton Wi-Fi'ye bağlanır ve kendiliğinden eşleşir." />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnScan"
+                    style="@style/TB.Button.Primary"
+                    android:layout_marginTop="16dp"
+                    android:text="Yakındaki butonları ara" />
+
+                <ProgressBar
+                    android:id="@+id/progressBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:indeterminate="true"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/nearbyContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnManual"
+                    style="@style/TB.Button"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@android:color/transparent"
+                    android:text="Kodu elle gir"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/manualBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/TB.Body"
+                        android:text="Buton zaten Wi-Fi'ye bağlıysa üzerindeki kodu yazın."
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/etCode"
+                        style="@style/TB.Input"
+                        android:layout_marginTop="10dp"
+                        android:hint="Buton kodu (örnek: TB-A458)"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapCharacters|textNoSuggestions" />
+
+                    <EditText
+                        android:id="@+id/etName"
+                        style="@style/TB.Input"
+                        android:layout_marginTop="10dp"
+                        android:hint="Bu telefonun adı"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapWords" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnPair"
+                        style="@style/TB.Button.Glass"
+                        android:layout_marginTop="12dp"
+                        android:text="Eşleştir" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- İzinler -->
+            <LinearLayout style="@style/TB.Card">
+
+                <TextView
+                    style="@style/TB.CardTitle"
+                    android:text="İzinler" />
+
+                <TextView
+                    android:id="@+id/tvPermSummary"
+                    style="@style/TB.Body"
+                    android:layout_marginTop="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/permContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    style="@style/TB.Body"
+                    android:layout_marginTop="10dp"
+                    android:text="Xiaomi, Huawei ve Oppo telefonlarda ayrıca Ayarlar'dan uygulamaya otomatik başlatma izni verin."
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Test -->
+            <LinearLayout style="@style/TB.Card">
+
+                <TextView
+                    style="@style/TB.CardTitle"
+                    android:text="Deneme" />
+
+                <TextView
+                    style="@style/TB.Body"
+                    android:layout_marginTop="6dp"
+                    android:text="Alarmı butona basmadan deneyin." />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnTestLocal"
+                    style="@style/TB.Button.Glass"
+                    android:layout_marginTop="14dp"
+                    android:text="Alarmı şimdi çal" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnTestRemote"
+                    style="@style/TB.Button.Glass"
+                    android:layout_marginTop="10dp"
+                    android:text="10 saniye sonra sunucudan çaldır" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:textColor="@color/text_muted"
+                android:textIsSelectable="true"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

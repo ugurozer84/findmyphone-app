@@ -2,20 +2,27 @@ package com.maylo.telefonumubul;
 
 import android.Manifest;
 import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.location.LocationManager;
 import android.net.Uri;
+import android.net.wifi.ScanResult;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.text.InputType;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -26,22 +33,32 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.messaging.FirebaseMessaging;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_NOTIFICATIONS = 101;
+    private static final int REQ_LOCATION = 102;
+
+    private static final int COLOR_TEXT = 0xFFF8FAFC;
+    private static final int COLOR_SECONDARY = 0xFFA3AEC2;
+    private static final int COLOR_OK = 0xFF34D399;
+    private static final int COLOR_BAD = 0xFFFB7185;
+    private static final int COLOR_IDLE = 0xFF6B7890;
 
     /** Alarmın her durumda çalabilmesi için gereken izinler, sorulma sırasıyla. */
     private enum Perm {
@@ -64,19 +81,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private EditText etCode, etName;
-    private Button btnPair, btnTestLocal, btnTestRemote, btnAutoSetup;
-    private TextView tvSetup;
-    private ButtonSetup buttonSetup;
+    private Button btnPair, btnTestLocal, btnTestRemote, btnScan, btnManual, btnUnpair;
     private ProgressBar progressBar;
-    private TextView tvStatus, tvPermSummary;
-    private LinearLayout permContainer;
+    private TextView tvStatus, tvPermSummary, tvSetup;
+    private View statusDot, manualBox;
+    private LinearLayout permContainer, nearbyContainer;
     private SharedPreferences prefs;
+    private ButtonSetup buttonSetup;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Set<Perm> askedThisSession = new HashSet<>();
     private boolean wizardActive = false;
     private boolean waitingForSettings = false;
     private boolean notificationRequestFromButton = false;
+    /** Yedek kurulum: kullanıcı Wi-Fi ayarlarına gönderildi, dönünce butona bağlanılacak. */
+    private boolean waitingForManualWifi = false;
+
+    private boolean scanReceiverRegistered = false;
+    private final Runnable scanTimeout = this::showScanResults;
+    private final BroadcastReceiver scanReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            showScanResults();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,27 +116,39 @@ public class MainActivity extends AppCompatActivity {
         etCode = findViewById(R.id.etCode);
         etName = findViewById(R.id.etName);
         btnPair = findViewById(R.id.btnPair);
+        btnScan = findViewById(R.id.btnScan);
+        btnManual = findViewById(R.id.btnManual);
+        btnUnpair = findViewById(R.id.btnUnpair);
+        btnUnpair.setOnClickListener(v -> confirmUnpair());
         btnTestLocal = findViewById(R.id.btnTestLocal);
         btnTestRemote = findViewById(R.id.btnTestRemote);
         progressBar = findViewById(R.id.progressBar);
         tvStatus = findViewById(R.id.tvStatus);
+        tvSetup = findViewById(R.id.tvSetup);
         tvPermSummary = findViewById(R.id.tvPermSummary);
+        statusDot = findViewById(R.id.statusDot);
+        manualBox = findViewById(R.id.manualBox);
         permContainer = findViewById(R.id.permContainer);
+        nearbyContainer = findViewById(R.id.nearbyContainer);
 
         String savedCode = prefs.getString("device_code", "");
         etCode.setText(savedCode);
         etName.setText(prefs.getString("device_name", "Benim Telefonum"));
-        if (!savedCode.isEmpty()) {
-            tvStatus.setText("Eşleşmiş Cihaz: " + savedCode);
-            tvStatus.setTextColor(0xFF34D399);
-        }
+        showPairedStatus(savedCode);
 
         AlarmService.ensureChannel(this);
 
-        btnAutoSetup = findViewById(R.id.btnAutoSetup);
-        tvSetup = findViewById(R.id.tvSetup);
-        btnAutoSetup.setOnClickListener(v -> startAutoSetup());
+        try {
+            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            ((TextView) findViewById(R.id.tvVersion)).setText("Sürüm " + version);
+        } catch (Exception ignored) {}
 
+        btnScan.setOnClickListener(v -> startNearbyScan());
+        btnManual.setOnClickListener(v -> {
+            boolean show = manualBox.getVisibility() != View.VISIBLE;
+            manualBox.setVisibility(show ? View.VISIBLE : View.GONE);
+            btnManual.setText(show ? "Elle girişi gizle" : "Kodu elle gir");
+        });
         btnPair.setOnClickListener(v -> pairDevice());
         btnTestLocal.setOnClickListener(v -> AlarmService.start(this));
         btnTestRemote.setOnClickListener(v -> testFromServer());
@@ -128,6 +168,104 @@ public class MainActivity extends AppCompatActivity {
             waitingForSettings = false;
             if (wizardActive) askNextPermission();
         }
+        if (waitingForManualWifi) {
+            waitingForManualWifi = false;
+            if (buttonSetup != null) buttonSetup.cancel();
+            setBusy(true);
+            buttonSetup = new ButtonSetup(this, setupListener());
+            buttonSetup.startManual();
+        }
+    }
+
+    /** Yedek kurulum: kullanıcıyı butonun ağına Wi-Fi ayarlarından bağlanmaya yönlendirir. */
+    private void offerManualWifi(String intro) {
+        setBusy(false);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Yedek yöntemle kur")
+                .setMessage(intro + "\n\nWi-Fi ayarlarını açın, \"TelefonumuBul-…\" adlı ağa bağlanın "
+                        + "(\"internet yok\" uyarısı çıkarsa bağlı kalmayı seçin) ve bu ekrana geri dönün. "
+                        + "Gerisini uygulama yapar.")
+                .setPositiveButton("Wi-Fi ayarlarını aç", (d, w) -> {
+                    waitingForManualWifi = true;
+                    try {
+                        startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+                    } catch (Exception e) {
+                        waitingForManualWifi = false;
+                        setupMessage("Wi-Fi ayarları açılamadı.", COLOR_BAD);
+                    }
+                })
+                .setNegativeButton("Vazgeç", (d, w) -> setupMessage("Kurulum iptal edildi.", COLOR_SECONDARY))
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopScanListening();
+        if (buttonSetup != null) buttonSetup.cancel();
+        super.onDestroy();
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
+    private void showPairedStatus(String code) {
+        boolean paired = !code.isEmpty();
+        tvStatus.setText(paired ? "Eşleşmiş buton: " + code : "Henüz buton eşleştirilmedi");
+        statusDot.setBackgroundTintList(ColorStateList.valueOf(paired ? COLOR_OK : COLOR_IDLE));
+        btnTestRemote.setEnabled(paired);
+        btnTestRemote.setAlpha(paired ? 1f : 0.45f);
+        btnUnpair.setVisibility(paired ? View.VISIBLE : View.GONE);
+    }
+
+    // ------------------------------------------------------ eşleşmeyi kaldır
+
+    private void confirmUnpair() {
+        final String code = prefs.getString("device_code", "");
+        if (code.isEmpty()) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(code + " kaldırılsın mı?")
+                .setMessage("Bu butona basıldığında telefon artık çalmaz. Butonun Wi-Fi ayarı silinmez; "
+                        + "kodunu girerek yeniden eşleştirebilirsiniz.")
+                .setPositiveButton("Kaldır", (d, w) -> unpair(code))
+                .setNegativeButton("Vazgeç", null)
+                .show();
+    }
+
+    private void unpair(String code) {
+        btnUnpair.setEnabled(false);
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> new Thread(() -> {
+            boolean ok = false;
+            try {
+                ok = task.isSuccessful() && Api.unpair(code, task.getResult()) == 200;
+            } catch (Exception ignored) {}
+            final boolean done = ok;
+            runOnUiThread(() -> {
+                btnUnpair.setEnabled(true);
+                if (!done) {
+                    // Sunucuda silinemezse telefonda da silme; yoksa buton telefonu çaldırmaya devam eder.
+                    Toast.makeText(this, "Kaldırılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                prefs.edit().remove("device_code").apply();
+                etCode.setText("");
+                showPairedStatus("");
+                setupMessage(code + " kaldırıldı.", COLOR_SECONDARY);
+            });
+        }).start());
+    }
+
+    private void setupMessage(String message, int color) {
+        tvSetup.setText(message);
+        tvSetup.setTextColor(color);
+    }
+
+    private void setBusy(boolean busy) {
+        progressBar.setVisibility(busy ? View.VISIBLE : View.GONE);
+        btnScan.setEnabled(!busy);
+        btnScan.setAlpha(busy ? 0.5f : 1f);
+        btnPair.setEnabled(!busy);
     }
 
     // ---------------------------------------------------------------- izinler
@@ -221,7 +359,7 @@ public class MainActivity extends AppCompatActivity {
                 request(p, false); // sistemin kendi izin penceresi yeterince açıklayıcı
                 return;
             }
-            new AlertDialog.Builder(this)
+            new MaterialAlertDialogBuilder(this)
                     .setTitle(p.title)
                     .setMessage(p.why)
                     .setCancelable(false)
@@ -238,6 +376,17 @@ public class MainActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == REQ_LOCATION) {
+            if (hasLocationPermission()) {
+                startNearbyScan();
+            } else {
+                // Konum izni verilmediyse listeyi Android'in kendi penceresi gösterir.
+                setupMessage("Konum izni verilmedi; butonu Android'in penceresinden seçin.", COLOR_SECONDARY);
+                startButtonSetup(null);
+            }
+            return;
+        }
         if (requestCode != REQ_NOTIFICATIONS) return;
 
         boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
@@ -254,7 +403,6 @@ public class MainActivity extends AppCompatActivity {
     private void refreshPermissionRows() {
         permContainer.removeAllViews();
         int missing = 0;
-        float dp = getResources().getDisplayMetrics().density;
 
         for (Perm p : Perm.values()) {
             boolean ok = isGranted(p);
@@ -263,91 +411,253 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, (int) (6 * dp), 0, (int) (6 * dp));
+            row.setMinimumHeight(dp(48));
+
+            View dot = new View(this);
+            dot.setBackgroundResource(R.drawable.dot);
+            dot.setBackgroundTintList(ColorStateList.valueOf(ok ? COLOR_OK : COLOR_BAD));
+            row.addView(dot, new LinearLayout.LayoutParams(dp(8), dp(8)));
 
             TextView label = new TextView(this);
-            label.setText((ok ? "✓  " : "✗  ") + p.title);
-            label.setTextColor(ok ? 0xFF34D399 : 0xFFF87171);
+            label.setText(p.title);
+            label.setTextColor(ok ? COLOR_SECONDARY : COLOR_TEXT);
             label.setTextSize(14);
-            row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            lp.setMarginStart(dp(12));
+            row.addView(label, lp);
 
-            if (!ok) {
-                Button b = new Button(this);
-                b.setText("İzin ver");
-                b.setTextSize(12);
-                b.setOnClickListener(v -> request(p, true));
-                row.addView(b, new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, (int) (44 * dp)));
-            }
+            if (!ok) row.addView(smallButton("İzin ver", v -> request(p, true)));
             permContainer.addView(row);
         }
 
         if (missing == 0) {
             tvPermSummary.setText("Tüm izinler tamam.");
-            tvPermSummary.setTextColor(0xFF34D399);
+            tvPermSummary.setTextColor(COLOR_OK);
         } else {
-            tvPermSummary.setText(missing + " izin eksik — alarm her durumda çalmayabilir.");
-            tvPermSummary.setTextColor(0xFFF87171);
+            tvPermSummary.setText(missing + " izin eksik. Alarm her durumda çalmayabilir.");
+            tvPermSummary.setTextColor(COLOR_BAD);
         }
-        btnTestRemote.setEnabled(!prefs.getString("device_code", "").isEmpty());
     }
 
-    // ------------------------------------------------------------- eşleştirme
+    private Button smallButton(String text, View.OnClickListener onClick) {
+        AppCompatButton b = new AppCompatButton(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(13);
+        b.setTextColor(COLOR_TEXT);
+        b.setBackgroundResource(R.drawable.btn_glass);
+        b.setStateListAnimator(null);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(dp(16), 0, dp(16), 0);
+        b.setOnClickListener(onClick);
+        b.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)));
+        return b;
+    }
+
+    // ------------------------------------------------- yakındaki butonları ara
+
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Kurulum modundaki butonlar "TelefonumuBul-TB-XXXX" adlı bir Wi-Fi ağı yayınlar.
+     * Android Wi-Fi taramasını konum iznine bağladığı için izin burada, yalnızca
+     * kullanıcı aramayı başlattığında istenir. İzin ya da konum yoksa aynı iş
+     * Android'in kendi cihaz seçme penceresiyle yapılır.
+     */
+    private void startNearbyScan() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            setupMessage("Otomatik kurulum Android 10 ve üstünde çalışır. Kodu elle girin.", COLOR_BAD);
+            return;
+        }
+        if (!hasLocationPermission()) {
+            ActivityCompat.requestPermissions(this, new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
+            return;
+        }
+
+        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        boolean locationOn = Build.VERSION.SDK_INT < 28 || lm.isLocationEnabled();
+        if (wm == null || !wm.isWifiEnabled() || !locationOn) {
+            setupMessage("Wi-Fi ya da konum kapalı; butonu Android'in penceresinden seçin.", COLOR_SECONDARY);
+            startButtonSetup(null);
+            return;
+        }
+
+        nearbyContainer.removeAllViews();
+        setBusy(true);
+        setupMessage("Yakındaki butonlar aranıyor…", COLOR_SECONDARY);
+
+        stopScanListening();
+        IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(scanReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(scanReceiver, filter);
+        }
+        scanReceiverRegistered = true;
+
+        boolean started = false;
+        try {
+            started = wm.startScan();
+        } catch (Exception ignored) {}
+        // Android taramayı sıklık sınırına takarsa son bilinen sonuçlar gösterilir.
+        handler.postDelayed(scanTimeout, started ? 12000 : 800);
+    }
+
+    private void stopScanListening() {
+        handler.removeCallbacks(scanTimeout);
+        if (scanReceiverRegistered) {
+            try {
+                unregisterReceiver(scanReceiver);
+            } catch (Exception ignored) {}
+            scanReceiverRegistered = false;
+        }
+    }
+
+    private void showScanResults() {
+        if (!scanReceiverRegistered) return;
+        stopScanListening();
+        setBusy(false);
+
+        // Aynı buton birden fazla kez görünebilir; en güçlü sinyali tut.
+        Map<String, Integer> found = new LinkedHashMap<>();
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            for (ScanResult r : wm.getScanResults()) {
+                String ssid = r.SSID;
+                if (ssid == null || !ssid.startsWith(ButtonSetup.SSID_PREFIX)) continue;
+                Integer old = found.get(ssid);
+                if (old == null || r.level > old) found.put(ssid, r.level);
+            }
+        } catch (SecurityException e) {
+            setupMessage("Wi-Fi taraması için izin yok; butonu Android'in penceresinden seçin.", COLOR_SECONDARY);
+            startButtonSetup(null);
+            return;
+        }
+
+        nearbyContainer.removeAllViews();
+        if (found.isEmpty()) {
+            setupMessage("Yakında kurulum bekleyen buton bulunamadı. Butonun ışığı mavi yanıyor mu? "
+                    + "Zaten Wi-Fi'ye bağlı bir buton burada görünmez; onun kodunu elle girin.", COLOR_BAD);
+            return;
+        }
+        setupMessage(found.size() == 1 ? "1 buton bulundu." : found.size() + " buton bulundu.", COLOR_OK);
+        for (Map.Entry<String, Integer> e : found.entrySet()) {
+            nearbyContainer.addView(nearbyRow(e.getKey(), e.getValue()));
+        }
+    }
+
+    private View nearbyRow(String ssid, int level) {
+        String code = ssid.substring(ButtonSetup.SSID_PREFIX.length());
+        String signal = level >= -60 ? "Sinyal güçlü" : level >= -75 ? "Sinyal orta" : "Sinyal zayıf";
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.glass_row);
+        row.setPadding(dp(16), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(10);
+        row.setLayoutParams(rowLp);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+
+        TextView title = new TextView(this);
+        title.setText(code);
+        title.setTextColor(COLOR_TEXT);
+        title.setTextSize(16);
+        texts.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText(signal);
+        sub.setTextColor(COLOR_SECONDARY);
+        sub.setTextSize(12);
+        texts.addView(sub);
+
+        row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(smallButton("Kur", v -> startButtonSetup(ssid)));
+        return row;
+    }
 
     // -------------------------------------------------------- otomatik kurulum
 
-    private void startAutoSetup() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            Toast.makeText(this, "Otomatik kurulum Android 10 ve üstünde çalışır. Kodu elle girin.",
-                    Toast.LENGTH_LONG).show();
+    /** @param ssid kurulacak butonun ağ adı; null ise Android'in penceresi yakındakileri listeler */
+    private void startButtonSetup(String ssid) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        // Açık bir VPN, uygulamanın butonun ağına erişmesini engelleyebilir; baştan uyar.
+        if (ButtonSetup.isVpnActive(this)) {
+            setBusy(false);
+            offerManualWifi("Android bu telefonda etkin bir VPN bağlantısı bildiriyor (Ayarlar'da \"VPN\" "
+                    + "diye aratarak hangi uygulama olduğunu görebilirsiniz). VPN açıkken uygulama butona "
+                    + "doğrudan bağlanamıyor; bu yüzden yedek yöntem kullanılacak.");
             return;
         }
-        if (buttonSetup != null) buttonSetup.cancel();
-        btnAutoSetup.setEnabled(false);
-        tvSetup.setTextColor(0xFF94A3B8);
+        runButtonSetup(ssid);
+    }
 
-        buttonSetup = new ButtonSetup(this, new ButtonSetup.Listener() {
+    private void runButtonSetup(String ssid) {
+        if (buttonSetup != null) buttonSetup.cancel();
+        setBusy(true);
+
+        buttonSetup = new ButtonSetup(this, setupListener());
+        buttonSetup.start(ssid);
+    }
+
+    private ButtonSetup.Listener setupListener() {
+        return new ButtonSetup.Listener() {
+            @Override
+            public void onAccessDenied(String diagnostics) {
+                android.util.Log.w("ButtonSetup", "Erişim reddedildi. " + diagnostics);
+                offerManualWifi("Telefon, uygulamanın butona doğrudan bağlanmasına izin vermedi.");
+            }
+
             @Override
             public void onStatus(String message) {
-                tvSetup.setText(message);
+                setupMessage(message, COLOR_SECONDARY);
             }
 
             @Override
             public void onButtonFound(String code, List<String> networks) {
-                tvSetup.setText("Buton bulundu: " + code);
+                setupMessage("Butona bağlanıldı: " + code, COLOR_SECONDARY);
                 etCode.setText(code);
                 askHomeWifi(networks);
             }
 
             @Override
             public void onButtonOnline(String code) {
-                tvSetup.setText("Buton internete bağlandı, eşleştiriliyor…");
-                btnAutoSetup.setEnabled(true);
+                setupMessage("Buton internete bağlandı, eşleştiriliyor…", COLOR_SECONDARY);
+                nearbyContainer.removeAllViews();
                 etCode.setText(code);
                 pairDevice();
             }
 
             @Override
             public void onError(String message) {
-                tvSetup.setText(message);
-                tvSetup.setTextColor(0xFFF87171);
-                btnAutoSetup.setEnabled(true);
+                setBusy(false);
+                setupMessage(message, COLOR_BAD);
             }
-        });
-        buttonSetup.start();
+        };
     }
 
     /** Butonun gördüğü ağlardan birini ve şifresini sorar. */
     private void askHomeWifi(List<String> networks) {
         final String manual = "Listede yok (elle yaz)";
-        float dp = getResources().getDisplayMetrics().density;
-        int pad = (int) (20 * dp);
+        int pad = dp(22);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
 
-        List<String> items = new ArrayList<>(networks);
+        final List<String> items = new ArrayList<>(networks);
         items.add(manual);
         final Spinner spinner = new Spinner(this);
         spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, items));
@@ -365,17 +675,17 @@ public class MainActivity extends AppCompatActivity {
         etPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         box.addView(etPass);
 
-        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
-            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 etSsid.setVisibility(manual.equals(items.get(position)) ? View.VISIBLE : View.GONE);
             }
 
             @Override
-            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle("Buton hangi Wi-Fi'ye bağlansın?")
                 .setMessage("Liste, butonun gördüğü ağlardır.")
                 .setView(box)
@@ -385,33 +695,29 @@ public class MainActivity extends AppCompatActivity {
                     String ssid = manual.equals(selected) ? etSsid.getText().toString().trim() : selected;
                     if (ssid.isEmpty()) {
                         buttonSetup.cancel();
-                        tvSetup.setText("Wi-Fi adı boş bırakıldı. Tekrar deneyin.");
-                        tvSetup.setTextColor(0xFFF87171);
-                        btnAutoSetup.setEnabled(true);
+                        setBusy(false);
+                        setupMessage("Wi-Fi adı boş bırakıldı. Tekrar deneyin.", COLOR_BAD);
                         return;
                     }
                     buttonSetup.sendWifi(ssid, etPass.getText().toString());
                 })
                 .setNegativeButton("Vazgeç", (d, w) -> {
                     buttonSetup.cancel();
-                    tvSetup.setText("Kurulum iptal edildi.");
-                    btnAutoSetup.setEnabled(true);
+                    setBusy(false);
+                    setupMessage("Kurulum iptal edildi.", COLOR_SECONDARY);
                 })
                 .show();
     }
 
-    @Override
-    protected void onDestroy() {
-        if (buttonSetup != null) buttonSetup.cancel();
-        super.onDestroy();
-    }
+    // ------------------------------------------------------------- eşleştirme
 
     private void pairDevice() {
         final String code = etCode.getText().toString().trim().toUpperCase();
         final String name = etName.getText().toString().trim();
 
         if (code.isEmpty()) {
-            Toast.makeText(this, "Lütfen cihaz kodunu girin (Örn: TB-A458)", Toast.LENGTH_SHORT).show();
+            setBusy(false);
+            setupMessage("Buton kodunu girin (örnek: TB-A458).", COLOR_BAD);
             return;
         }
 
@@ -420,7 +726,7 @@ public class MainActivity extends AppCompatActivity {
             if (!task.isSuccessful()) {
                 setBusy(false);
                 String msg = task.getException() != null ? task.getException().getMessage() : "bilinmeyen hata";
-                Toast.makeText(this, "FCM Token alınamadı: " + msg, Toast.LENGTH_LONG).show();
+                setupMessage("Bildirim kimliği alınamadı: " + msg, COLOR_BAD);
                 return;
             }
             final String token = task.getResult();
@@ -428,27 +734,25 @@ public class MainActivity extends AppCompatActivity {
                 String error = null;
                 try {
                     int status = Api.pair(code, name, token);
-                    if (status == 409) error = "Bu kodla internete bağlanmış bir buton yok. Kodu kontrol edin ya da \"Buton ekle\" ile kurun.";
-                    else if (status != 200) error = "Eşleştirme hatası: " + status;
+                    if (status == 409) {
+                        error = "Bu kodla internete bağlanmış bir buton yok. Kodu kontrol edin "
+                                + "ya da butonu yakındakileri arayarak kurun.";
+                    } else if (status != 200) {
+                        error = "Eşleştirme hatası: " + status;
+                    }
                 } catch (Exception e) {
-                    error = "Sunucuya bağlanılamadı!";
+                    error = "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.";
                 }
                 final String err = error;
                 runOnUiThread(() -> {
                     setBusy(false);
                     if (err != null) {
-                        Toast.makeText(this, err, Toast.LENGTH_LONG).show();
-                        tvStatus.setText(err);
-                        tvStatus.setTextColor(0xFFF87171);
+                        setupMessage(err, COLOR_BAD);
                         return;
                     }
-                    tvSetup.setText("Kurulum tamam. Butona basarak deneyin.");
-                    tvSetup.setTextColor(0xFF34D399);
                     prefs.edit().putString("device_code", code).putString("device_name", name).apply();
-                    tvStatus.setText("Başarıyla Eşleşti: " + code);
-                    tvStatus.setTextColor(0xFF34D399);
-                    btnTestRemote.setEnabled(true);
-                    Toast.makeText(this, "Cihaz Başarıyla Eşleştirildi! 🎉", Toast.LENGTH_LONG).show();
+                    showPairedStatus(code);
+                    setupMessage("Kurulum tamam. Butona basarak deneyin.", COLOR_OK);
                 });
             }).start();
         });
@@ -468,14 +772,9 @@ public class MainActivity extends AppCompatActivity {
                 result = "Sunucuya bağlanılamadı";
             }
             if (!"sent".equals(result)) {
-                final String msg = "Sunucu testi başarısız: " + result;
+                final String msg = "Sunucu denemesi başarısız: " + result;
                 runOnUiThread(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_LONG).show());
             }
         }).start(), 10000);
-    }
-
-    private void setBusy(boolean busy) {
-        progressBar.setVisibility(busy ? View.VISIBLE : View.GONE);
-        btnPair.setEnabled(!busy);
     }
 }

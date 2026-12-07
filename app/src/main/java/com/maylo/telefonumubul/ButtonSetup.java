@@ -21,8 +21,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,12 +46,19 @@ final class ButtonSetup {
         void onButtonOnline(String code);
 
         void onError(String message);
+
+        /**
+         * Telefon, uygulamanın butonun ağını kullanmasını reddetti (genellikle açık bir VPN yüzünden).
+         * Yedek yol: kullanıcı ağa Wi-Fi ayarlarından bağlanır, sonra {@link #startManual} çağrılır.
+         */
+        void onAccessDenied(String diagnostics);
     }
 
     private static final String TAG = "ButtonSetup";
-    private static final String SSID_PREFIX = "TelefonumuBul-";
-    private static final String BUTTON_HOST = "http://192.168.4.1";
+    static final String SSID_PREFIX = "TelefonumuBul-";
+    private static final byte[] BUTTON_IP = {(byte) 192, (byte) 168, 4, 1};
 
+    private final Context context;
     private final ConnectivityManager cm;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -60,17 +68,25 @@ final class ButtonSetup {
     private String code;
     private volatile boolean finished = false;
     private boolean wifiSent = false;
+    /** Yedek yol: ağa kullanıcı sistem ayarlarından bağlandı; istekler telefonun varsayılan ağından gider. */
+    private boolean manual = false;
 
     ButtonSetup(Context context, Listener listener) {
+        this.context = context.getApplicationContext();
         this.cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         this.listener = listener;
     }
 
-    void start() {
-        status("Buton aranıyor…");
-        WifiNetworkSpecifier specifier = new WifiNetworkSpecifier.Builder()
-                .setSsidPattern(new PatternMatcher(SSID_PREFIX, PatternMatcher.PATTERN_PREFIX))
-                .build();
+    /**
+     * @param ssid bağlanılacak butonun ağ adı; null ise Android'in kendi penceresi
+     *             yakındaki tüm butonları listeler.
+     */
+    void start(String ssid) {
+        status(ssid == null ? "Buton aranıyor…" : "Butona bağlanılıyor…");
+        WifiNetworkSpecifier.Builder builder = new WifiNetworkSpecifier.Builder();
+        if (ssid != null) builder.setSsid(ssid);
+        else builder.setSsidPattern(new PatternMatcher(SSID_PREFIX, PatternMatcher.PATTERN_PREFIX));
+        WifiNetworkSpecifier specifier = builder.build();
         NetworkRequest request = new NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -82,17 +98,24 @@ final class ButtonSetup {
             public void onAvailable(@NonNull Network network) {
                 if (buttonNetwork != null) return;
                 buttonNetwork = network;
+                // Bazı telefonlar internetsiz ağa giden istekleri mobil veriye yönlendirir;
+                // kurulum süresince uygulamayı butonun ağına sabitle.
+                try {
+                    cm.bindProcessToNetwork(network);
+                } catch (Exception e) {
+                    Log.w(TAG, "bindProcessToNetwork başarısız", e);
+                }
                 new Thread(() -> readInfo(network)).start();
             }
 
             @Override
             public void onUnavailable() {
-                fail("Buton bulunamadı ya da bağlantı iptal edildi. Butonun LED'i mavi yanıyor mu?");
+                fail("Butona bağlanılamadı ya da bağlantı iptal edildi. Butonun ışığı mavi yanıyor mu?");
             }
 
             @Override
             public void onLost(@NonNull Network network) {
-                if (!wifiSent) fail("Butonla bağlantı koptu. Tekrar deneyin.");
+                if (!wifiSent && !finished) fail("Butonla bağlantı koptu. Tekrar deneyin.");
             }
         };
         try {
@@ -103,15 +126,84 @@ final class ButtonSetup {
         }
     }
 
+    /** Hatanın sebebini uzaktan anlayabilmek için telefonun ağ durumunun kısa özeti. */
+    private String diagnostics(Network button) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(", Android ").append(Build.VERSION.RELEASE)
+                .append(" (").append(Build.VERSION.SDK_INT).append(")");
+        sb.append(" | VPN: ").append(isVpnActive(context) ? "VAR" : "yok");
+        try {
+            String alwaysOn = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "always_on_vpn_app");
+            String lockdown = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "always_on_vpn_lockdown");
+            sb.append(" | surekli VPN: ").append(alwaysOn == null ? "yok" : alwaysOn)
+                    .append(" kilit=").append(lockdown);
+        } catch (Exception e) {
+            sb.append(" | surekli VPN: okunamadi");
+        }
+        try {
+            android.os.UserManager um = (android.os.UserManager) context.getSystemService(Context.USER_SERVICE);
+            sb.append(" | profil sayisi: ").append(um.getUserProfiles().size());
+        } catch (Exception ignored) {}
+        try {
+            sb.append(" | aglar:");
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities c = cm.getNetworkCapabilities(n);
+                if (c == null) continue;
+                sb.append(' ').append(n.equals(button) ? "*" : "").append(n).append('[');
+                if (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) sb.append("wifi ");
+                if (c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) sb.append("hucresel ");
+                if (c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) sb.append("VPN ");
+                if (!c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)) sb.append("KISITLI ");
+                if (!c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) sb.append("vpn-ustu ");
+                if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) sb.append("internet");
+                sb.append(']');
+            }
+            Network active = cm.getActiveNetwork();
+            sb.append(" | etkin: ").append(active);
+            NetworkCapabilities bc = button == null ? null : cm.getNetworkCapabilities(button);
+            sb.append(" | buton agi: ").append(bc == null ? "gorunmuyor" : "gorunuyor");
+        } catch (Exception e) {
+            sb.append(" | aglar okunamadi: ").append(e.getMessage());
+        }
+        return sb.toString();
+    }
+
+    /** Telefonda etkin bir VPN bağlantısı var mı? */
+    static boolean isVpnActive(Context context) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /**
+     * Yedek yol. Kullanıcı butonun ağına Wi-Fi ayarlarından bağlandıktan sonra çağrılır;
+     * uygulama ağı kendisi seçmediği için Android'in erişim engeline takılmaz.
+     */
+    void startManual() {
+        manual = true;
+        new Thread(() -> readInfo(null)).start();
+    }
+
     void cancel() {
         finished = true;
         releaseNetwork();
     }
 
     private void readInfo(Network network) {
-        status("Butona bağlanıldı, bilgiler okunuyor…");
+        status(manual ? "Buton aranıyor…" : "Butona bağlanıldı, bilgiler okunuyor…");
         Exception last = null;
-        for (int attempt = 0; attempt < 6 && !finished; attempt++) {
+        int attempts = manual ? 15 : 10;
+        for (int attempt = 0; attempt < attempts && !finished; attempt++) {
+            // Erişim reddi tekrar denemekle düzelmez; hemen yedek yola geç.
+            if (last != null && String.valueOf(last.getMessage()).contains("EPERM")) break;
             try {
                 JSONObject info = new JSONObject(http(network, "GET", "/info", null));
                 code = info.getString("code");
@@ -127,17 +219,35 @@ final class ButtonSetup {
                 return;
             } catch (Exception e) {
                 last = e;
-                sleep(1500);
+                Log.w(TAG, "/info denemesi " + (attempt + 1) + " başarısız: " + e);
+                sleep(2000);
             }
         }
         Log.e(TAG, "/info okunamadı", last);
-        fail("Butonun bilgileri okunamadı. Butonun yazılımı eski olabilir.");
+        String detail = last == null ? "bilinmiyor"
+                : last.getClass().getSimpleName() + ": " + last.getMessage();
+        if (!manual && detail.contains("EPERM")) {
+            // Android, uygulamanın butonun ağını kullanmasına izin vermedi. Bunun bilinen sebebi
+            // telefonda açık bir VPN (ya da VPN gibi çalışan reklam engelleyici / güvenlik uygulaması).
+            if (finished) return;
+            finished = true;
+            final String diag = diagnostics(buttonNetwork);
+            releaseNetwork();
+            main.post(() -> listener.onAccessDenied(diag));
+            return;
+        }
+        if (manual) {
+            fail("Butona ulaşılamadı. Wi-Fi ayarlarında butonun ağına (TelefonumuBul-…) bağlı olduğunuzdan "
+                    + "emin olun; bağlıysanız mobil veriyi kapatıp tekrar deneyin. Ayrıntı: " + detail);
+            return;
+        }
+        fail("Butonun bilgileri okunamadı. Ayrıntı: " + detail);
     }
 
     /** Seçilen ev ağını butona gönderir ve butonun sunucuya bağlanmasını bekler. */
     void sendWifi(String ssid, String password) {
         final Network network = buttonNetwork;
-        if (network == null || code == null) {
+        if ((network == null && !manual) || code == null) {
             fail("Butonla bağlantı yok. Tekrar deneyin.");
             return;
         }
@@ -177,34 +287,53 @@ final class ButtonSetup {
         }).start();
     }
 
+    /**
+     * Butona düz bir soket üzerinden HTTP isteği gönderir. Android'in HTTP katmanı
+     * bilerek kullanılmıyor: o katman düz HTTP'yi güvenlik politikasıyla engelleyebiliyor
+     * ve isteği başka bir ağa ya da vekil sunucuya yönlendirebiliyor. Soket doğrudan
+     * butonun ağına bağlanır.
+     */
     private String http(Network network, String method, String path, String formBody) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) network.openConnection(new URL(BUTTON_HOST + path));
-        try {
-            c.setConnectTimeout(5000);
-            c.setReadTimeout(12000);
-            c.setRequestMethod(method);
+        try (Socket socket = network == null ? new Socket() : network.getSocketFactory().createSocket()) {
+            socket.connect(new InetSocketAddress(InetAddress.getByAddress(BUTTON_IP), 80), 5000);
+            socket.setSoTimeout(12000);
+
+            byte[] body = formBody == null ? new byte[0] : formBody.getBytes("UTF-8");
+            StringBuilder head = new StringBuilder();
+            head.append(method).append(' ').append(path).append(" HTTP/1.0\r\n");
+            head.append("Host: 192.168.4.1\r\n");
+            head.append("Connection: close\r\n");
             if (formBody != null) {
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                try (OutputStream os = c.getOutputStream()) {
-                    os.write(formBody.getBytes("UTF-8"));
-                }
+                head.append("Content-Type: application/x-www-form-urlencoded\r\n");
+                head.append("Content-Length: ").append(body.length).append("\r\n");
             }
-            int status = c.getResponseCode();
-            if (status != 200) throw new Exception("HTTP " + status);
-            try (InputStream is = c.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[1024];
-                int n;
-                while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
-                return out.toString("UTF-8");
-            }
-        } finally {
-            c.disconnect();
+            head.append("\r\n");
+
+            OutputStream os = socket.getOutputStream();
+            os.write(head.toString().getBytes("US-ASCII"));
+            os.write(body);
+            os.flush();
+
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            InputStream is = socket.getInputStream();
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
+
+            String response = out.toString("UTF-8");
+            int headerEnd = response.indexOf("\r\n\r\n");
+            if (headerEnd < 0 || !response.startsWith("HTTP/")) throw new Exception("Geçersiz yanıt");
+            String statusLine = response.substring(0, response.indexOf("\r\n"));
+            String[] parts = statusLine.split(" ");
+            if (parts.length < 2 || !"200".equals(parts[1])) throw new Exception(statusLine);
+            return response.substring(headerEnd + 4);
         }
     }
 
     private void releaseNetwork() {
+        try {
+            cm.bindProcessToNetwork(null);
+        } catch (Exception ignored) {}
         if (callback != null) {
             try {
                 cm.unregisterNetworkCallback(callback);

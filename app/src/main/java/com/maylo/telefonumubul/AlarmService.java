@@ -237,8 +237,8 @@ public class AlarmService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | immutable);
 
         return new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_dialog_dialer)
-                .setContentTitle("🔔 Buradayım! Telefonun çalıyor")
+                .setSmallIcon(R.drawable.ic_bell)
+                .setContentTitle("Telefonun çalıyor")
                 .setContentText("Susturmak için dokun")
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
