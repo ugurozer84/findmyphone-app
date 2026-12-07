@@ -97,6 +97,10 @@ public class MainActivity extends AppCompatActivity {
     /** Yedek kurulum: kullanıcı Wi-Fi ayarlarına gönderildi, dönünce butona bağlanılacak. */
     private boolean waitingForManualWifi = false;
 
+    /** Aramada bulunanlar: Wi-Fi'ye bağlı ama eşleşmemiş butonlar (sunucudan) ve kurulum bekleyenler (Wi-Fi taramasından). */
+    private List<String> onlineCodes = new ArrayList<>();
+    private final Map<String, Integer> setupModeFound = new LinkedHashMap<>();
+
     private boolean scanReceiverRegistered = false;
     private final Runnable scanTimeout = this::showScanResults;
     private final BroadcastReceiver scanReceiver = new BroadcastReceiver() {
@@ -226,7 +230,7 @@ public class MainActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(code + " kaldırılsın mı?")
                 .setMessage("Bu butona basıldığında telefon artık çalmaz. Butonun Wi-Fi ayarı silinmez; "
-                        + "kodunu girerek yeniden eşleştirebilirsiniz.")
+                        + "yakındaki butonları arayarak yeniden eşleştirebilirsiniz.")
                 .setPositiveButton("Kaldır", (d, w) -> unpair(code))
                 .setNegativeButton("Vazgeç", null)
                 .show();
@@ -251,7 +255,8 @@ public class MainActivity extends AppCompatActivity {
                 prefs.edit().remove("device_code").apply();
                 etCode.setText("");
                 showPairedStatus("");
-                setupMessage(code + " kaldırıldı.", COLOR_SECONDARY);
+                setupMessage(code + " kaldırıldı. Buton Wi-Fi'ye bağlı kalır; yeniden eşleştirmek için "
+                        + "yakındaki butonları arayın.", COLOR_SECONDARY);
             });
         }).start());
     }
@@ -470,11 +475,45 @@ public class MainActivity extends AppCompatActivity {
      * Android'in kendi cihaz seçme penceresiyle yapılır.
      */
     private void startNearbyScan() {
+        nearbyContainer.removeAllViews();
+        onlineCodes = new ArrayList<>();
+        setupModeFound.clear();
+        setBusy(true);
+        setupMessage("Yakındaki butonlar aranıyor…", COLOR_SECONDARY);
+
+        // 1) Zaten Wi-Fi'ye bağlı olup eşleşmemiş butonlar (örneğin eşleşmesi kaldırılmış olan).
+        new Thread(() -> {
+            List<String> codes = new ArrayList<>();
+            try {
+                codes = Api.nearbyUnpaired();
+            } catch (Exception ignored) {}
+            final List<String> result = codes;
+            runOnUiThread(() -> {
+                onlineCodes = result;
+                scanForSetupMode();
+            });
+        }).start();
+    }
+
+    /** 2) Kurulum modunda Wi-Fi ağı yayınlayan butonlar. */
+    private void scanForSetupMode() {
+        // Bağlı bir buton bulunduysa izin istemek ya da başka pencere açmak gereksiz; eldekini göster.
+        boolean haveOnline = !onlineCodes.isEmpty();
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            setupMessage("Otomatik kurulum Android 10 ve üstünde çalışır. Kodu elle girin.", COLOR_BAD);
+            if (haveOnline) renderNearby();
+            else {
+                setBusy(false);
+                setupMessage("Otomatik kurulum Android 10 ve üstünde çalışır. Kodu elle girin.", COLOR_BAD);
+            }
             return;
         }
         if (!hasLocationPermission()) {
+            if (haveOnline) {
+                renderNearby();
+                return;
+            }
+            setBusy(false);
             ActivityCompat.requestPermissions(this, new String[]{
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
@@ -485,14 +524,14 @@ public class MainActivity extends AppCompatActivity {
         LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         boolean locationOn = Build.VERSION.SDK_INT < 28 || lm.isLocationEnabled();
         if (wm == null || !wm.isWifiEnabled() || !locationOn) {
+            if (haveOnline) {
+                renderNearby();
+                return;
+            }
             setupMessage("Wi-Fi ya da konum kapalı; butonu Android'in penceresinden seçin.", COLOR_SECONDARY);
             startButtonSetup(null);
             return;
         }
-
-        nearbyContainer.removeAllViews();
-        setBusy(true);
-        setupMessage("Yakındaki butonlar aranıyor…", COLOR_SECONDARY);
 
         stopScanListening();
         IntentFilter filter = new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
@@ -524,40 +563,56 @@ public class MainActivity extends AppCompatActivity {
     private void showScanResults() {
         if (!scanReceiverRegistered) return;
         stopScanListening();
-        setBusy(false);
 
         // Aynı buton birden fazla kez görünebilir; en güçlü sinyali tut.
-        Map<String, Integer> found = new LinkedHashMap<>();
+        setupModeFound.clear();
         try {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             for (ScanResult r : wm.getScanResults()) {
                 String ssid = r.SSID;
                 if (ssid == null || !ssid.startsWith(ButtonSetup.SSID_PREFIX)) continue;
-                Integer old = found.get(ssid);
-                if (old == null || r.level > old) found.put(ssid, r.level);
+                Integer old = setupModeFound.get(ssid);
+                if (old == null || r.level > old) setupModeFound.put(ssid, r.level);
             }
         } catch (SecurityException e) {
-            setupMessage("Wi-Fi taraması için izin yok; butonu Android'in penceresinden seçin.", COLOR_SECONDARY);
-            startButtonSetup(null);
-            return;
+            if (onlineCodes.isEmpty()) {
+                setupMessage("Wi-Fi taraması için izin yok; butonu Android'in penceresinden seçin.", COLOR_SECONDARY);
+                startButtonSetup(null);
+                return;
+            }
         }
+        renderNearby();
+    }
 
+    /** Bulunan butonları listeler: önce Wi-Fi'ye bağlı olanlar, sonra kurulum bekleyenler. */
+    private void renderNearby() {
+        setBusy(false);
         nearbyContainer.removeAllViews();
-        if (found.isEmpty()) {
-            setupMessage("Yakında kurulum bekleyen buton bulunamadı. Butonun ışığı mavi yanıyor mu? "
-                    + "Zaten Wi-Fi'ye bağlı bir buton burada görünmez; onun kodunu elle girin.", COLOR_BAD);
+
+        int total = onlineCodes.size() + setupModeFound.size();
+        if (total == 0) {
+            setupMessage("Yakında buton bulunamadı. Yeni bir butonun ışığı mavi yanıyor olmalı; "
+                    + "Wi-Fi'ye bağlı bir buton ise telefonla aynı ağda olmalı.", COLOR_BAD);
             return;
         }
-        setupMessage(found.size() == 1 ? "1 buton bulundu." : found.size() + " buton bulundu.", COLOR_OK);
-        for (Map.Entry<String, Integer> e : found.entrySet()) {
-            nearbyContainer.addView(nearbyRow(e.getKey(), e.getValue()));
+        setupMessage(total == 1 ? "1 buton bulundu." : total + " buton bulundu.", COLOR_OK);
+
+        for (String code : onlineCodes) {
+            nearbyContainer.addView(nearbyRow(code, "Wi-Fi'ye bağlı, eşleşmeye hazır", "Eşleştir", v -> {
+                etCode.setText(code);
+                pairDevice();
+            }));
+        }
+        for (Map.Entry<String, Integer> e : setupModeFound.entrySet()) {
+            final String ssid = e.getKey();
+            int level = e.getValue();
+            String signal = level >= -60 ? "sinyal güçlü" : level >= -75 ? "sinyal orta" : "sinyal zayıf";
+            nearbyContainer.addView(nearbyRow(ssid.substring(ButtonSetup.SSID_PREFIX.length()),
+                    "Kurulum bekliyor, " + signal, "Kur", v -> startButtonSetup(ssid)));
         }
     }
 
-    private View nearbyRow(String ssid, int level) {
-        String code = ssid.substring(ButtonSetup.SSID_PREFIX.length());
-        String signal = level >= -60 ? "Sinyal güçlü" : level >= -75 ? "Sinyal orta" : "Sinyal zayıf";
-
+    private View nearbyRow(String code, String subtitle, String action, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -578,13 +633,13 @@ public class MainActivity extends AppCompatActivity {
         texts.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText(signal);
+        sub.setText(subtitle);
         sub.setTextColor(COLOR_SECONDARY);
         sub.setTextSize(12);
         texts.addView(sub);
 
         row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        row.addView(smallButton("Kur", v -> startButtonSetup(ssid)));
+        row.addView(smallButton(action, onClick));
         return row;
     }
 
@@ -752,6 +807,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     prefs.edit().putString("device_code", code).putString("device_name", name).apply();
                     showPairedStatus(code);
+                    nearbyContainer.removeAllViews();
                     setupMessage("Kurulum tamam. Butona basarak deneyin.", COLOR_OK);
                 });
             }).start();

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gcm_defaultSenderId" translatable="false">113854833871</string>
+    <string name="google_api_key" translatable="false">AIzaSyBmFPINT0UwG0qkLFCom3daDAaeVddeT6g</string>
+    <string name="google_app_id" translatable="false">1:113854833871:android:00c39ae8cc295eebc483ba</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyBmFPINT0UwG0qkLFCom3daDAaeVddeT6g</string>
+    <string name="google_storage_bucket" translatable="false">findmyphonebutton-dc745.firebasestorage.app</string>
+    <string name="project_id" translatable="false">findmyphonebutton-dc745</string>
+</resources>

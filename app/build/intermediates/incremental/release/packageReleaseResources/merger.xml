@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merger version="3"><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/private/tmp/findmyphone-android/app/src/main/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main" generated-set="main$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/private/tmp/findmyphone-android/app/src/main/res"><file name="activity_alarm" path="/private/tmp/findmyphone-android/app/src/main/res/layout/activity_alarm.xml" qualifiers="" type="layout"/><file name="activity_main" path="/private/tmp/findmyphone-android/app/src/main/res/layout/activity_main.xml" qualifiers="" type="layout"/><file path="/private/tmp/findmyphone-android/app/src/main/res/values/themes.xml" qualifiers=""><style name="Theme.TelefonumuBul" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#818CF8</item>
+        <item name="colorOnPrimary">#0B1020</item>
+        <item name="colorSurface">#111827</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style><style name="TB.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:background">@drawable/glass_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">20dp</item>
+    </style><style name="TB.Button.Glass">
+        <item name="android:background">@drawable/btn_glass</item>
+    </style><color name="ok">#34D399</color><color name="text_secondary">#A3AEC2</color><color name="bg">#070B14</color><color name="bad">#FB7185</color><color name="text_primary">#F8FAFC</color><style name="TB.Button" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style><color name="text_muted">#6B7890</color><style name="TB.CardTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style><style name="TB.Input" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:background">@drawable/glass_input</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColorHint">@color/text_muted</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:singleLine">true</item>
+    </style><style name="TB.Button.Primary">
+        <item name="android:background">@drawable/btn_primary</item>
+    </style><style name="TB.Body" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style></file><file path="/private/tmp/findmyphone-android/app/src/main/res/values/strings.xml" qualifiers=""><string name="app_name">Telefonumu Bul</string></file><file name="network_security_config" path="/private/tmp/findmyphone-android/app/src/main/res/xml/network_security_config.xml" qualifiers="" type="xml"/><file name="blob_cyan" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/blob_cyan.xml" qualifiers="" type="drawable"/><file name="blob_orange" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/blob_orange.xml" qualifiers="" type="drawable"/><file name="blob_pink" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/blob_pink.xml" qualifiers="" type="drawable"/><file name="blob_red" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/blob_red.xml" qualifiers="" type="drawable"/><file name="blob_violet" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/blob_violet.xml" qualifiers="" type="drawable"/><file name="btn_glass" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/btn_glass.xml" qualifiers="" type="drawable"/><file name="btn_glass_shape" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/btn_glass_shape.xml" qualifiers="" type="drawable"/><file name="btn_primary" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/btn_primary.xml" qualifiers="" type="drawable"/><file name="btn_primary_shape" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/btn_primary_shape.xml" qualifiers="" type="drawable"/><file name="btn_white" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/btn_white.xml" qualifiers="" type="drawable"/><file name="btn_white_shape" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/btn_white_shape.xml" qualifiers="" type="drawable"/><file name="dot" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/dot.xml" qualifiers="" type="drawable"/><file name="glass_card" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/glass_card.xml" qualifiers="" type="drawable"/><file name="glass_circle" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/glass_circle.xml" qualifiers="" type="drawable"/><file name="glass_input" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/glass_input.xml" qualifiers="" type="drawable"/><file name="glass_row" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/glass_row.xml" qualifiers="" type="drawable"/><file name="ic_bell" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/ic_bell.xml" qualifiers="" type="drawable"/><file name="ic_launcher_bg" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/ic_launcher_bg.xml" qualifiers="" type="drawable"/><file name="ic_launcher_fg" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/ic_launcher_fg.xml" qualifiers="" type="drawable"/><file name="ring" path="/private/tmp/findmyphone-android/app/src/main/res/drawable/ring.xml" qualifiers="" type="drawable"/><file name="ic_launcher" path="/private/tmp/findmyphone-android/app/src/main/res/mipmap/ic_launcher.xml" qualifiers="" type="mipmap"/><file name="ic_launcher" path="/private/tmp/findmyphone-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" qualifiers="anydpi-v26" type="mipmap"/></source></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="release$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/private/tmp/findmyphone-android/app/src/release/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="release" generated-set="release$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/private/tmp/findmyphone-android/app/src/release/res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/private/tmp/findmyphone-android/app/build/generated/res/resValues/release"/><source path="/private/tmp/findmyphone-android/app/build/generated/res/processReleaseGoogleServices"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated" generated-set="generated$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="/private/tmp/findmyphone-android/app/build/generated/res/resValues/release"/><source path="/private/tmp/findmyphone-android/app/build/generated/res/processReleaseGoogleServices"><file path="/private/tmp/findmyphone-android/app/build/generated/res/processReleaseGoogleServices/values/values.xml" qualifiers=""><string name="gcm_defaultSenderId" translatable="false">113854833871</string><string name="google_api_key" translatable="false">AIzaSyBmFPINT0UwG0qkLFCom3daDAaeVddeT6g</string><string name="google_app_id" translatable="false">1:113854833871:android:00c39ae8cc295eebc483ba</string><string name="google_crash_reporting_api_key" translatable="false">AIzaSyBmFPINT0UwG0qkLFCom3daDAaeVddeT6g</string><string name="google_storage_bucket" translatable="false">findmyphonebutton-dc745.firebasestorage.app</string><string name="project_id" translatable="false">findmyphonebutton-dc745</string></file></source></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="res-processReleaseGoogleServices$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"/><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="res-processReleaseGoogleServices" generated-set="res-processReleaseGoogleServices$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"/><mergedItems/></merger>

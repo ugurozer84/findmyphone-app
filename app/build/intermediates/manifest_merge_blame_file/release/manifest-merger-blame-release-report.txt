@@ -1,0 +1,367 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.maylo.telefonumubul"
+4    android:versionCode="11"
+5    android:versionName="1.4.1" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:4:5-67
+11-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+12-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:5:5-77
+12-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:5:22-74
+13    <uses-permission android:name="android.permission.WAKE_LOCK" />
+13-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:6:5-68
+13-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:6:22-65
+14    <uses-permission android:name="android.permission.VIBRATE" />
+14-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:7:5-66
+14-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:7:22-63
+15    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+15-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:8:5-81
+15-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:8:22-78
+16    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+16-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:9:5-77
+16-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:9:22-74
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+17-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:10:5-92
+17-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:10:22-89
+18    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+18-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:11:5-95
+18-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:11:22-92
+19    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+19-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:12:5-78
+19-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:12:22-75
+20    <!-- Butonun kurulum ağına uygulama içinden bağlanmak için -->
+21    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+21-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:14:5-79
+21-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:14:22-76
+22    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+22-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:15:5-79
+22-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:15:22-76
+23    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+23-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:16:5-76
+23-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:16:22-73
+24    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+24-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:17:5-76
+24-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:17:22-73
+25    <!-- Yalnızca "Yakındaki butonları ara" için: Android, Wi-Fi taramasını konum iznine bağlar. -->
+26    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+26-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:19:5-79
+26-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:19:22-76
+27    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+27-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:20:5-81
+27-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:20:22-78
+28    <!-- Required by older versions of Google Play services to create IID tokens -->
+29    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+29-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:26:5-82
+29-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:26:22-79
+30
+31    <permission
+31-->[androidx.core:core:1.9.0] /Users/mlo/.gradle/caches/transforms-3/b65ad5a76bcb85fcb689395e524b401a/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
+32        android:name="com.maylo.telefonumubul.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+32-->[androidx.core:core:1.9.0] /Users/mlo/.gradle/caches/transforms-3/b65ad5a76bcb85fcb689395e524b401a/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
+33        android:protectionLevel="signature" />
+33-->[androidx.core:core:1.9.0] /Users/mlo/.gradle/caches/transforms-3/b65ad5a76bcb85fcb689395e524b401a/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
+34
+35    <uses-permission android:name="com.maylo.telefonumubul.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+35-->[androidx.core:core:1.9.0] /Users/mlo/.gradle/caches/transforms-3/b65ad5a76bcb85fcb689395e524b401a/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
+35-->[androidx.core:core:1.9.0] /Users/mlo/.gradle/caches/transforms-3/b65ad5a76bcb85fcb689395e524b401a/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
+36
+37    <application
+37-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:22:5-62:19
+38        android:allowBackup="true"
+38-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:23:9-35
+39        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+39-->[androidx.core:core:1.9.0] /Users/mlo/.gradle/caches/transforms-3/b65ad5a76bcb85fcb689395e524b401a/transformed/core-1.9.0/AndroidManifest.xml:28:18-86
+40        android:extractNativeLibs="false"
+41        android:icon="@mipmap/ic_launcher"
+41-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:24:9-43
+42        android:label="Telefonumu Bul"
+42-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:25:9-39
+43        android:networkSecurityConfig="@xml/network_security_config"
+43-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:26:9-69
+44        android:supportsRtl="true"
+44-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:27:9-35
+45        android:theme="@style/Theme.TelefonumuBul" >
+45-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:28:9-51
+46        <activity
+46-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:30:9-37:20
+47            android:name="com.maylo.telefonumubul.MainActivity"
+47-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:31:13-41
+48            android:exported="true" >
+48-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:32:13-36
+49            <intent-filter>
+49-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:33:13-36:29
+50                <action android:name="android.intent.action.MAIN" />
+50-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:34:17-69
+50-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:34:25-66
+51
+52                <category android:name="android.intent.category.LAUNCHER" />
+52-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:35:17-77
+52-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:35:27-74
+53            </intent-filter>
+54        </activity>
+55        <activity
+55-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:39:9-47:43
+56            android:name="com.maylo.telefonumubul.AlarmActivity"
+56-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:40:13-42
+57            android:excludeFromRecents="true"
+57-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:42:13-46
+58            android:exported="false"
+58-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:41:13-37
+59            android:launchMode="singleTop"
+59-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:43:13-43
+60            android:showOnLockScreen="true"
+60-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:44:13-44
+61            android:showWhenLocked="true"
+61-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:45:13-42
+62            android:taskAffinity=""
+62-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:46:13-36
+63            android:turnScreenOn="true" />
+63-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:47:13-40
+64
+65        <service
+65-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:49:9-52:61
+66            android:name="com.maylo.telefonumubul.AlarmService"
+66-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:50:13-41
+67            android:exported="false"
+67-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:51:13-37
+68            android:foregroundServiceType="mediaPlayback" />
+68-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:52:13-58
+69        <service
+69-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:54:9-60:19
+70            android:name="com.maylo.telefonumubul.MyFirebaseMessagingService"
+70-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:55:13-55
+71            android:exported="false" >
+71-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:56:13-37
+72            <intent-filter>
+72-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:57:13-59:29
+73                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+73-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:58:17-78
+73-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:58:25-75
+74            </intent-filter>
+75        </service>
+76
+77        <receiver
+77-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:29:9-40:20
+78            android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver"
+78-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:30:13-78
+79            android:exported="true"
+79-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:31:13-36
+80            android:permission="com.google.android.c2dm.permission.SEND" >
+80-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:32:13-73
+81            <intent-filter>
+81-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:33:13-35:29
+82                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+82-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:34:17-81
+82-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:34:25-78
+83            </intent-filter>
+84
+85            <meta-data
+85-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:37:13-39:40
+86                android:name="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED"
+86-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:38:17-92
+87                android:value="true" />
+87-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:39:17-37
+88        </receiver>
+89        <!--
+90             FirebaseMessagingService performs security checks at runtime,
+91             but set to not exported to explicitly avoid allowing another app to call it.
+92        -->
+93        <service
+93-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:46:9-53:19
+94            android:name="com.google.firebase.messaging.FirebaseMessagingService"
+94-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:47:13-82
+95            android:directBootAware="true"
+95-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:48:13-43
+96            android:exported="false" >
+96-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:49:13-37
+97            <intent-filter android:priority="-500" >
+97-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:57:13-59:29
+98                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+98-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:58:17-78
+98-->/private/tmp/findmyphone-android/app/src/main/AndroidManifest.xml:58:25-75
+99            </intent-filter>
+100        </service>
+101        <service
+101-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:54:9-63:19
+102            android:name="com.google.firebase.components.ComponentDiscoveryService"
+102-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:55:13-84
+103            android:directBootAware="true"
+103-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:32:13-43
+104            android:exported="false" >
+104-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:56:13-37
+105            <meta-data
+105-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:57:13-59:85
+106                android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar"
+106-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:58:17-122
+107                android:value="com.google.firebase.components.ComponentRegistrar" />
+107-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:59:17-82
+108            <meta-data
+108-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:60:13-62:85
+109                android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar"
+109-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:61:17-119
+110                android:value="com.google.firebase.components.ComponentRegistrar" />
+110-->[com.google.firebase:firebase-messaging:23.4.1] /Users/mlo/.gradle/caches/transforms-3/96d40a26204921a2553d17f477457a09/transformed/jetified-firebase-messaging-23.4.1/AndroidManifest.xml:62:17-82
+111            <meta-data
+111-->[com.google.firebase:firebase-datatransport:18.1.7] /Users/mlo/.gradle/caches/transforms-3/7beb6f5aa8cf1b18fce6ed26e9530a72/transformed/jetified-firebase-datatransport-18.1.7/AndroidManifest.xml:27:13-29:85
+112                android:name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar"
+112-->[com.google.firebase:firebase-datatransport:18.1.7] /Users/mlo/.gradle/caches/transforms-3/7beb6f5aa8cf1b18fce6ed26e9530a72/transformed/jetified-firebase-datatransport-18.1.7/AndroidManifest.xml:28:17-115
+113                android:value="com.google.firebase.components.ComponentRegistrar" />
+113-->[com.google.firebase:firebase-datatransport:18.1.7] /Users/mlo/.gradle/caches/transforms-3/7beb6f5aa8cf1b18fce6ed26e9530a72/transformed/jetified-firebase-datatransport-18.1.7/AndroidManifest.xml:29:17-82
+114            <meta-data
+114-->[com.google.firebase:firebase-installations:17.2.0] /Users/mlo/.gradle/caches/transforms-3/d371144da518f1baee2043d19be87b38/transformed/jetified-firebase-installations-17.2.0/AndroidManifest.xml:15:13-17:85
+115                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar"
+115-->[com.google.firebase:firebase-installations:17.2.0] /Users/mlo/.gradle/caches/transforms-3/d371144da518f1baee2043d19be87b38/transformed/jetified-firebase-installations-17.2.0/AndroidManifest.xml:16:17-130
+116                android:value="com.google.firebase.components.ComponentRegistrar" />
+116-->[com.google.firebase:firebase-installations:17.2.0] /Users/mlo/.gradle/caches/transforms-3/d371144da518f1baee2043d19be87b38/transformed/jetified-firebase-installations-17.2.0/AndroidManifest.xml:17:17-82
+117            <meta-data
+117-->[com.google.firebase:firebase-installations:17.2.0] /Users/mlo/.gradle/caches/transforms-3/d371144da518f1baee2043d19be87b38/transformed/jetified-firebase-installations-17.2.0/AndroidManifest.xml:18:13-20:85
+118                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar"
+118-->[com.google.firebase:firebase-installations:17.2.0] /Users/mlo/.gradle/caches/transforms-3/d371144da518f1baee2043d19be87b38/transformed/jetified-firebase-installations-17.2.0/AndroidManifest.xml:19:17-127
+119                android:value="com.google.firebase.components.ComponentRegistrar" />
+119-->[com.google.firebase:firebase-installations:17.2.0] /Users/mlo/.gradle/caches/transforms-3/d371144da518f1baee2043d19be87b38/transformed/jetified-firebase-installations-17.2.0/AndroidManifest.xml:20:17-82
+120            <meta-data
+120-->[com.google.firebase:firebase-common-ktx:20.4.2] /Users/mlo/.gradle/caches/transforms-3/a33af84c1fa8e9038f53110ef35709dc/transformed/jetified-firebase-common-ktx-20.4.2/AndroidManifest.xml:12:13-14:85
+121                android:name="com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonLegacyRegistrar"
+121-->[com.google.firebase:firebase-common-ktx:20.4.2] /Users/mlo/.gradle/caches/transforms-3/a33af84c1fa8e9038f53110ef35709dc/transformed/jetified-firebase-common-ktx-20.4.2/AndroidManifest.xml:13:17-116
+122                android:value="com.google.firebase.components.ComponentRegistrar" />
+122-->[com.google.firebase:firebase-common-ktx:20.4.2] /Users/mlo/.gradle/caches/transforms-3/a33af84c1fa8e9038f53110ef35709dc/transformed/jetified-firebase-common-ktx-20.4.2/AndroidManifest.xml:14:17-82
+123            <meta-data
+123-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:35:13-37:85
+124                android:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar"
+124-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:36:17-109
+125                android:value="com.google.firebase.components.ComponentRegistrar" />
+125-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:37:17-82
+126        </service>
+127        <service
+127-->[com.google.android.datatransport:transport-backend-cct:3.1.8] /Users/mlo/.gradle/caches/transforms-3/2a653449113e5310e9bfcc30edafe441/transformed/jetified-transport-backend-cct-3.1.8/AndroidManifest.xml:28:9-34:19
+128            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+128-->[com.google.android.datatransport:transport-backend-cct:3.1.8] /Users/mlo/.gradle/caches/transforms-3/2a653449113e5310e9bfcc30edafe441/transformed/jetified-transport-backend-cct-3.1.8/AndroidManifest.xml:29:13-103
+129            android:exported="false" >
+129-->[com.google.android.datatransport:transport-backend-cct:3.1.8] /Users/mlo/.gradle/caches/transforms-3/2a653449113e5310e9bfcc30edafe441/transformed/jetified-transport-backend-cct-3.1.8/AndroidManifest.xml:30:13-37
+130            <meta-data
+130-->[com.google.android.datatransport:transport-backend-cct:3.1.8] /Users/mlo/.gradle/caches/transforms-3/2a653449113e5310e9bfcc30edafe441/transformed/jetified-transport-backend-cct-3.1.8/AndroidManifest.xml:31:13-33:39
+131                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+131-->[com.google.android.datatransport:transport-backend-cct:3.1.8] /Users/mlo/.gradle/caches/transforms-3/2a653449113e5310e9bfcc30edafe441/transformed/jetified-transport-backend-cct-3.1.8/AndroidManifest.xml:32:17-94
+132                android:value="cct" />
+132-->[com.google.android.datatransport:transport-backend-cct:3.1.8] /Users/mlo/.gradle/caches/transforms-3/2a653449113e5310e9bfcc30edafe441/transformed/jetified-transport-backend-cct-3.1.8/AndroidManifest.xml:33:17-36
+133        </service>
+134        <service
+134-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:26:9-30:19
+135            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+135-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:27:13-117
+136            android:exported="false"
+136-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:28:13-37
+137            android:permission="android.permission.BIND_JOB_SERVICE" >
+137-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:29:13-69
+138        </service>
+139
+140        <receiver
+140-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:32:9-34:40
+141            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+141-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:33:13-132
+142            android:exported="false" />
+142-->[com.google.android.datatransport:transport-runtime:3.1.8] /Users/mlo/.gradle/caches/transforms-3/698260d6136d1e04a54661abaa047e33/transformed/jetified-transport-runtime-3.1.8/AndroidManifest.xml:34:13-37
+143
+144        <provider
+144-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:23:9-28:39
+145            android:name="com.google.firebase.provider.FirebaseInitProvider"
+145-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:24:13-77
+146            android:authorities="com.maylo.telefonumubul.firebaseinitprovider"
+146-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:25:13-72
+147            android:directBootAware="true"
+147-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:26:13-43
+148            android:exported="false"
+148-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:27:13-37
+149            android:initOrder="100" />
+149-->[com.google.firebase:firebase-common:20.4.2] /Users/mlo/.gradle/caches/transforms-3/d6b357e561aa2e5d2d71ebc5677dd461/transformed/jetified-firebase-common-20.4.2/AndroidManifest.xml:28:13-36
+150
+151        <activity
+151-->[com.google.android.gms:play-services-base:18.0.1] /Users/mlo/.gradle/caches/transforms-3/44cb9a223205c30770c24f6faa2dc323/transformed/jetified-play-services-base-18.0.1/AndroidManifest.xml:20:9-22:45
+152            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+152-->[com.google.android.gms:play-services-base:18.0.1] /Users/mlo/.gradle/caches/transforms-3/44cb9a223205c30770c24f6faa2dc323/transformed/jetified-play-services-base-18.0.1/AndroidManifest.xml:20:19-85
+153            android:exported="false"
+153-->[com.google.android.gms:play-services-base:18.0.1] /Users/mlo/.gradle/caches/transforms-3/44cb9a223205c30770c24f6faa2dc323/transformed/jetified-play-services-base-18.0.1/AndroidManifest.xml:22:19-43
+154            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+154-->[com.google.android.gms:play-services-base:18.0.1] /Users/mlo/.gradle/caches/transforms-3/44cb9a223205c30770c24f6faa2dc323/transformed/jetified-play-services-base-18.0.1/AndroidManifest.xml:21:19-78
+155
+156        <provider
+156-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
+157            android:name="androidx.startup.InitializationProvider"
+157-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:25:13-67
+158            android:authorities="com.maylo.telefonumubul.androidx-startup"
+158-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:26:13-68
+159            android:exported="false" >
+159-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:27:13-37
+160            <meta-data
+160-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
+161                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+161-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:30:17-75
+162                android:value="androidx.startup" />
+162-->[androidx.emoji2:emoji2:1.2.0] /Users/mlo/.gradle/caches/transforms-3/e429cf4c4c45964e7d9c837e64f12ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:31:17-49
+163            <meta-data
+163-->[androidx.lifecycle:lifecycle-process:2.6.1] /Users/mlo/.gradle/caches/transforms-3/dc055655f2a8c664699abe01cf0da93a/transformed/jetified-lifecycle-process-2.6.1/AndroidManifest.xml:29:13-31:52
+164                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+164-->[androidx.lifecycle:lifecycle-process:2.6.1] /Users/mlo/.gradle/caches/transforms-3/dc055655f2a8c664699abe01cf0da93a/transformed/jetified-lifecycle-process-2.6.1/AndroidManifest.xml:30:17-78
+165                android:value="androidx.startup" />
+165-->[androidx.lifecycle:lifecycle-process:2.6.1] /Users/mlo/.gradle/caches/transforms-3/dc055655f2a8c664699abe01cf0da93a/transformed/jetified-lifecycle-process-2.6.1/AndroidManifest.xml:31:17-49
+166            <meta-data
+166-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+167                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+167-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+168                android:value="androidx.startup" />
+168-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+169        </provider>
+170
+171        <meta-data
+171-->[com.google.android.gms:play-services-basement:18.1.0] /Users/mlo/.gradle/caches/transforms-3/13598dba3a976d367bd49e64555ecf6e/transformed/jetified-play-services-basement-18.1.0/AndroidManifest.xml:21:9-23:69
+172            android:name="com.google.android.gms.version"
+172-->[com.google.android.gms:play-services-basement:18.1.0] /Users/mlo/.gradle/caches/transforms-3/13598dba3a976d367bd49e64555ecf6e/transformed/jetified-play-services-basement-18.1.0/AndroidManifest.xml:22:13-58
+173            android:value="@integer/google_play_services_version" />
+173-->[com.google.android.gms:play-services-basement:18.1.0] /Users/mlo/.gradle/caches/transforms-3/13598dba3a976d367bd49e64555ecf6e/transformed/jetified-play-services-basement-18.1.0/AndroidManifest.xml:23:13-66
+174
+175        <receiver
+175-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+176            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+176-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+177            android:directBootAware="false"
+177-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+178            android:enabled="true"
+178-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+179            android:exported="true"
+179-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+180            android:permission="android.permission.DUMP" >
+180-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+181            <intent-filter>
+181-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+182                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+182-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+182-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+183            </intent-filter>
+184            <intent-filter>
+184-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+185                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+185-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+185-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+186            </intent-filter>
+187            <intent-filter>
+187-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+188                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+188-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+188-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+189            </intent-filter>
+190            <intent-filter>
+190-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+191                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+191-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+191-->[androidx.profileinstaller:profileinstaller:1.3.0] /Users/mlo/.gradle/caches/transforms-3/372f031fcb988288492ff9dd49164245/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+192            </intent-filter>
+193        </receiver>
+194    </application>
+195
+196</manifest>

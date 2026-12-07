@@ -45,6 +45,23 @@ final class Api {
         return post("/unpair", json).code;
     }
 
+    /**
+     * Bu telefonla aynı ağda olan, Wi-Fi'ye bağlı ama hiçbir telefonla eşleşmemiş butonların kodları.
+     * Sunucu bunu, butonun ve telefonun internete aynı adresten çıkmasından anlar.
+     */
+    static java.util.List<String> nearbyUnpaired() throws Exception {
+        java.util.List<String> codes = new java.util.ArrayList<>();
+        Request request = new Request.Builder().url(BASE + "/nearby").build();
+        try (Response response = client.newCall(request).execute()) {
+            if (response.code() != 200 || response.body() == null) return codes;
+            org.json.JSONArray arr = new JSONObject(response.body().string()).optJSONArray("buttons");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) codes.add(arr.getJSONObject(i).getString("code"));
+            }
+        }
+        return codes;
+    }
+
     /** @return butonun sunucuya en son kaç saniye önce bağlandığı; hiç bağlanmadıysa -1 */
     static int buttonSeenSecsAgo(String code) throws Exception {
         Request request = new Request.Builder().url(BASE + "/device/" + code).build();

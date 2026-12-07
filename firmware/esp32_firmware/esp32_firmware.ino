@@ -340,6 +340,14 @@ void loop() {
     return;
   }
 
+  // Yarim saatte bir sunucuya "buradayim" de; ev aginin genel IP'si degisirse
+  // uygulamanin "yakindaki butonlari ara" ozelligi butonu bulmaya devam eder.
+  static unsigned long lastHello = 0;
+  if (millis() - lastHello > 30UL * 60UL * 1000UL && WiFi.status() == WL_CONNECTED) {
+    lastHello = millis();
+    sayHello();
+  }
+
   // Buton kontrolü (Active LOW)
   if (digitalRead(BUTTON_PIN) == LOW) {
     if (!buttonActive) {
